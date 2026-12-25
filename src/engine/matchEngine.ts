@@ -416,7 +416,7 @@ export class MatchEngine {
     const countField = `${action}PressCount` as const;
     const count = Number(this.input[countField] ?? 0);
     if (count < this.actionPressCounts[action]) {
-      this.actionPressCounts[action] = count;
+      this.actionPressCounts[action] = count > 0 ? count - 1 : 0;
     }
     const countedPress = count > this.actionPressCounts[action];
     if (countedPress) this.actionPressCounts[action] = count;
@@ -476,9 +476,12 @@ export class MatchEngine {
     if (!forceNearest) {
       const switchable = candidates.slice(0, 5);
       const currentIndex = switchable.findIndex((candidate) => candidate.id === this.activeUserId);
-      this.activeUserId = currentIndex >= 0
-        ? switchable[(currentIndex + 1) % switchable.length].id
-        : switchable[0].id;
+      const next = currentIndex >= 0
+        ? switchable[(currentIndex + 1) % switchable.length]
+        : switchable[0];
+      this.activeUserId = next.id !== this.activeUserId
+        ? next.id
+        : (candidates.find((candidate) => candidate.id !== this.activeUserId)?.id ?? this.activeUserId);
     } else {
       this.activeUserId = candidates[0].id;
     }
