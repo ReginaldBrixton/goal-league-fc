@@ -3,6 +3,7 @@ import type {
   Fixture, MatchResult, Player, SerializableState, Team, TrainingFocus,
 } from '../types';
 import { generateTeamsAndSquads } from '../data/teams';
+import { clubNames } from '../data/names';
 import { computeTable, emptyTable, generateFixtures } from '../data/leagues';
 import { ageAndDecline, trainPlayer } from '../engine/playerDev';
 import { Rng } from '../utils/rng';
@@ -44,7 +45,7 @@ interface GameState extends SerializableState {
   pushLog: (msg: string) => void;
 }
 
-const TEAM_COUNT = 8;
+const TEAM_COUNT = clubNames.length;
 
 function buildInitialState(): Pick<GameState, 'teams' | 'players' | 'freeAgents' | 'fixtures' | 'round' | 'season' | 'trainingFocus' | 'log' | 'userTeamId'> {
   return {
@@ -64,8 +65,8 @@ export const useGame = create<GameState>((set, get) => ({
   newCareer: (teamIndex: number) => {
     const seed = (Date.now() & 0xffff) ^ Math.floor(Math.random() * 1e6);
     const { teams, players, freeAgents } = generateTeamsAndSquads(seed, TEAM_COUNT);
-    // mark chosen team as user
-    const idx = Math.max(0, Math.min(teams.length - 1, teamIndex));
+    const requestedClub = clubNames[Math.max(0, Math.min(clubNames.length - 1, teamIndex))];
+    const idx = Math.max(0, teams.findIndex((team) => team.short === requestedClub.short));
     teams[idx] = { ...teams[idx], isUser: true, budget: 5_000_000 };
     const teamIds = teams.map((t) => t.id);
     const fixtures = generateFixtures(teamIds, true);

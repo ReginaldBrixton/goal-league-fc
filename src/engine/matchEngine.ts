@@ -460,7 +460,7 @@ export class MatchEngine {
   }
 
   private selectBestUserPlayer(forceNearest: boolean): void {
-    if (this.carrier?.side === this.opt.userSide) {
+    if (forceNearest && this.carrier?.side === this.opt.userSide) {
       this.activeUserId = this.carrier.id;
       return;
     }
@@ -485,6 +485,7 @@ export class MatchEngine {
   }
 
   private syncUserToCarrier(): void {
+    if (this.manualSelectionTimer > 0) return;
     if (this.carrier?.side === this.opt.userSide && this.carrier.id !== this.activeUserId) {
       this.activeUserId = this.carrier.id;
     }

@@ -306,6 +306,29 @@ test('manual switching selects another nearby user player and resists immediate 
   assert.equal(state.activeUserId, second.id);
 });
 
+test('manual switching still changes players while the user team has possession', () => {
+  const engine = createEngine(59);
+  const state = internals(engine);
+  const users = state.entities.filter((entity) => entity.side === 'home' && !entity.isGk);
+  const carrier = users[0];
+  const secondNearest = users[1];
+
+  for (const [index, entity] of users.entries()) entity.pos = { x: 15 + index * 3, y: 8 };
+  carrier.pos = { x: 50, y: 34 };
+  secondNearest.pos = { x: 52, y: 34 };
+  state.ball = { x: 50, y: 34 };
+  state.ballVel = { x: 0, y: 0 };
+  state.carrier = carrier;
+  state.activeUserId = carrier.id;
+
+  const input = emptyInput();
+  input.switchPlayerPressCount = 1;
+  engine.setInput(input);
+  engine.update(1 / 60);
+
+  assert.equal(state.activeUserId, secondNearest.id);
+});
+
 test('a close user tackle can win possession from the opponent carrier', () => {
   const engine = createEngine(53);
   const state = internals(engine);
