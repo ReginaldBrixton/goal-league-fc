@@ -7,19 +7,17 @@ localStorage.
 
 ## Commands
 
-> Note: on this machine PowerShell script execution is disabled, so `npm`/`npx`
-> must be invoked as `npm.cmd` / `npx.cmd`.
-
-- `npm.cmd run dev` — start Vite dev server (default http://localhost:5173)
-- `npm.cmd run build` — type-check (`tsc -b`) then `vite build` into `dist/`
-- `npm.cmd run preview` — preview the production build
-- `npm.cmd run lint` — run oxlint
+- `npm run dev` — start Vite dev server (default http://localhost:5173)
+- `npm run build` — type-check (`tsc -b`) then `vite build` into `dist/`
+- `npm run preview` — preview the production build
+- `npm test` — run the Node test suite
+- `npm run lint` — run oxlint
 
 ## Tech
 
 - Vite + React 19 + TypeScript
 - Zustand for state (`src/store/gameStore.ts`)
-- HTML Canvas for the match (`src/engine/matchEngine.ts`)
+- React Three Fiber/Three.js rendering (`src/three/`) over the TypeScript match engine
 - localStorage for saves (`src/utils/storage.ts`)
 
 ## Architecture
@@ -29,15 +27,17 @@ localStorage.
 - `src/engine/` — match engine (playable), quick sim, player development
 - `src/store/gameStore.ts` — Zustand store with all career actions + save/load
 - `src/components/` — UI screens (MainMenu, CareerHub, SquadView,
-  TransferMarket, TrainingView, LeagueTable, MatchView, PlayerCard)
+  TransferMarket, TrainingView, LeagueTable, GamePage, PlayerCard)
+- `src/input/` — keyboard, joystick, and press-count input handling
 
 ## Match controls (when playing)
 
-- Arrow keys / WASD — move active player
-- J or Space — pass
-- K — shoot
-- L — slide/tackle (steal the ball from opponents)
-- Shift or Q — switch active player (nearest to ball)
+- Arrow keys — move active player
+- W — short pass
+- E — long pass
+- D — shoot
+- S — tackle (steal the ball from opponents)
+- A — switch active player (nearest to ball)
 
 ## Notes
 

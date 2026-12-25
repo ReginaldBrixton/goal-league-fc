@@ -6,6 +6,7 @@ export interface Pitch3DProps {
   length?: number;
   rotateY?: number;
   showBall?: boolean;
+  unlit?: boolean;
 }
 
 function createLineMaterial(): THREE.LineBasicMaterial {
@@ -27,7 +28,7 @@ function makeCircle(radius: number, y: number, segments = 96): THREE.BufferGeome
   return makeLine(points);
 }
 
-export function Pitch3D({ width = 6, length = 10, rotateY = 0, showBall = true }: Pitch3DProps) {
+export function Pitch3D({ width = 6, length = 10, rotateY = 0, showBall = true, unlit = false }: Pitch3DProps) {
   const grassTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -55,7 +56,7 @@ export function Pitch3D({ width = 6, length = 10, rotateY = 0, showBall = true }
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(3, 5);
-    texture.anisotropy = 8;
+    texture.anisotropy = 2;
     return texture;
   }, []);
 
@@ -86,7 +87,11 @@ export function Pitch3D({ width = 6, length = 10, rotateY = 0, showBall = true }
     <group rotation={[0, rotateY, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[width, length, 16, 24]} />
-        <meshStandardMaterial map={grassTexture} roughness={0.92} metalness={0.01} />
+        {unlit ? (
+          <meshBasicMaterial map={grassTexture} />
+        ) : (
+          <meshStandardMaterial map={grassTexture} roughness={0.92} metalness={0.01} />
+        )}
       </mesh>
 
       {lines.map((geometry, index) => (
@@ -97,19 +102,19 @@ export function Pitch3D({ width = 6, length = 10, rotateY = 0, showBall = true }
         <group key={end} position={[0, 0, end * (halfLength + 0.2)]} rotation={[0, end === 1 ? Math.PI : 0, 0]}>
           <mesh position={[0, 0.46, 0]} castShadow>
             <boxGeometry args={[width * 0.38, 0.06, 0.06]} />
-            <meshStandardMaterial color="#f8fbff" roughness={0.4} />
+            {unlit ? <meshBasicMaterial color="#f8fbff" /> : <meshStandardMaterial color="#f8fbff" roughness={0.4} />}
           </mesh>
           <mesh position={[-width * 0.19, 0.23, 0]} castShadow>
             <boxGeometry args={[0.06, 0.52, 0.06]} />
-            <meshStandardMaterial color="#f8fbff" />
+            {unlit ? <meshBasicMaterial color="#f8fbff" /> : <meshStandardMaterial color="#f8fbff" />}
           </mesh>
           <mesh position={[width * 0.19, 0.23, 0]} castShadow>
             <boxGeometry args={[0.06, 0.52, 0.06]} />
-            <meshStandardMaterial color="#f8fbff" />
+            {unlit ? <meshBasicMaterial color="#f8fbff" /> : <meshStandardMaterial color="#f8fbff" />}
           </mesh>
           <mesh position={[0, 0.23, -0.28]}>
             <boxGeometry args={[width * 0.38, 0.46, 0.55]} />
-            <meshStandardMaterial color="#dce8ef" wireframe transparent opacity={0.28} />
+            {unlit ? <meshBasicMaterial color="#dce8ef" wireframe transparent opacity={0.28} /> : <meshStandardMaterial color="#dce8ef" wireframe transparent opacity={0.28} />}
           </mesh>
         </group>
       ))}

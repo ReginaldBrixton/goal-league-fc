@@ -53,6 +53,8 @@ function LineupPlayer({
       number={Number(player.id.replace(/\D/g, '').slice(-3)) || index + 1}
       isGK={player.position === 'GK'}
       animation={anim}
+      variant="match"
+      shadows={false}
     />
   );
 }
@@ -78,7 +80,7 @@ export function MatchPreview3D({ homeTeam, awayTeam, homeXI, awayXI }: MatchPrev
   return (
     <>
       <PreviewCamera />
-      <Pitch3D width={6} length={10} />
+      <Pitch3D width={6} length={10} unlit />
       <group>
         {homeXI.slice(0, 11).map((player, i) => (
           <LineupPlayer

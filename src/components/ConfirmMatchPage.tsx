@@ -157,7 +157,7 @@ export function ConfirmMatchPage({ matchId }: ConfirmMatchPageProps) {
         <button type="button" className="kickoff-button" onClick={start} disabled={homeXI.length === 0 || awayXI.length === 0}>
           <span>KICK OFF</span><b>▶</b>
         </button>
-        <p className="settings-footnote">WASD / arrows to move · J pass · K shoot · L tackle · Q switch</p>
+        <p className="settings-footnote">Arrows move · W short pass · E long pass · D shoot · S tackle · A switch</p>
       </aside>
     </main>
   );

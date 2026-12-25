@@ -1,8 +1,6 @@
-import { useState } from 'react';
-import { PlayerScene } from './PlayerScene';
-import { PlayerModel } from './PlayerModel';
-import type { AnimTag } from './animations';
+import type { CSSProperties } from 'react';
 import type { Player, Team } from '../types';
+import '../components/PlayerCard.css';
 
 export interface Player3DCardProps {
   player: Player;
@@ -22,13 +20,6 @@ const positionColor: Record<Player['position'], string> = {
   FWD: '#e53935',
 };
 
-const positionAnimation: Record<Player['position'], AnimTag> = {
-  GK: 'gk_catch',
-  DEF: 'tackle',
-  MID: 'pass',
-  FWD: 'shoot',
-};
-
 function formatMoney(value: number): string {
   if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M`;
   return `$${Math.round(value / 1_000)}k`;
@@ -44,15 +35,8 @@ export function Player3DCard({
   footer,
   showAvatar = true,
 }: Player3DCardProps) {
-  const [hovered, setHovered] = useState(false);
-
   const primary = team?.color ?? neutralColor;
   const secondary = team?.color2 ?? neutralSecondary;
-  const teamId = team?.id ?? 'free-agent';
-
-  const baseAnim = positionAnimation[player.position];
-  const anim: AnimTag = selected ? 'celebrate' : hovered ? baseAnim : 'idle';
-
   const clickable = Boolean(onClick);
   const developmentRoom = Math.max(0, player.potential - player.rating);
 
@@ -60,30 +44,26 @@ export function Player3DCard({
     <div
       className={`player-card-3d glass-panel-sm${selected ? ' selected' : ''}${clickable ? ' clickable' : ''}`}
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}
       aria-label={`${player.name}, ${player.position}, overall ${player.rating}`}
       style={{ borderLeftColor: positionColor[player.position] }}
     >
       {showAvatar && (
-        <div className="pc3d-avatar">
-          <PlayerScene cameraMode="card" frameloop="always">
-            <PlayerModel
-              position={[0, -0.3, 0]}
-              rotation={[0, 0, 0]}
-              scale={0.55}
-              teamId={teamId}
-              primaryColor={primary}
-              secondaryColor={secondary}
-              number={Number(player.id.replace(/\D/g, '').slice(-3)) || player.rating}
-              isGK={player.position === 'GK'}
-              animation={anim}
-              highlight={selected}
-              variant="detail"
-            />
-          </PlayerScene>
+        <div
+          className="pc3d-avatar pc3d-css-avatar"
+          style={{
+            '--kit-primary': primary,
+            '--kit-secondary': secondary,
+          } as CSSProperties}
+          aria-hidden="true"
+        >
+          <span className="pc3d-avatar-shine" />
+          <div className="pc3d-css-figure">
+            <span className="pc3d-css-head" />
+            <span className="pc3d-css-body">{Number(player.id.replace(/\D/g, '').slice(-3)) || player.rating}</span>
+            <span className="pc3d-css-legs" />
+          </div>
         </div>
       )}
 

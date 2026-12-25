@@ -35,9 +35,15 @@ export interface InputState {
   left: boolean;
   right: boolean;
   pass: boolean;
+  longPass: boolean;
   shoot: boolean;
   switchPlayer: boolean;
   slide: boolean;
+  passPressCount?: number;
+  longPassPressCount?: number;
+  shootPressCount?: number;
+  switchPlayerPressCount?: number;
+  slidePressCount?: number;
 }
 
 export interface HudState {
@@ -57,6 +63,8 @@ export interface MatchOptions {
   awayFormation?: FormationKey;
   userSide: 'home' | 'away';
   realSecondsPerMatchHalf: number;
+  /** Scales simulated match time; values below 1 enable slow-motion testing. */
+  timeScale?: number;
 }
 
 const EMPTY_INPUT: InputState = {
@@ -65,6 +73,7 @@ const EMPTY_INPUT: InputState = {
   left: false,
   right: false,
   pass: false,
+  longPass: false,
   shoot: false,
   switchPlayer: false,
   slide: false,
@@ -121,6 +130,15 @@ export class MatchEngine {
   private activeUserId: string | null = null;
   private input: InputState = { ...EMPTY_INPUT };
   private prevInput: InputState = { ...EMPTY_INPUT };
+  private readonly actionPressCounts = {
+    pass: 0,
+    longPass: 0,
+    shoot: 0,
+    switchPlayer: 0,
+    slide: 0,
+  };
+  private manualSelectionTimer = 0;
+  private timeScale = 1;
 
   private readonly onHud?: (hud: HudState) => void;
   private readonly onEvent?: (event: MatchEvent) => void;
@@ -142,6 +160,7 @@ export class MatchEngine {
     this.onHud = hooks.onHud;
     this.onEvent = hooks.onEvent;
     this.realTotal = Math.max(10, opt.realSecondsPerMatchHalf * 2);
+    this.timeScale = clamp(opt.timeScale ?? 1, 0.1, 1);
 
     let state = seed >>> 0 || 1;
     this.rng = () => {
@@ -189,6 +208,14 @@ export class MatchEngine {
 
   setInput(input: InputState): void {
     this.input = { ...input };
+  }
+
+  setTimeScale(scale: number): void {
+    this.timeScale = clamp(Number.isFinite(scale) ? scale : 1, 0.1, 1);
+  }
+
+  getTimeScale(): number {
+    return this.timeScale;
   }
 
   getHud(): HudState {
@@ -261,14 +288,17 @@ export class MatchEngine {
   update(rawDt: number): void {
     if (this.finished) return;
 
-    const dt = clamp(Number.isFinite(rawDt) ? rawDt : 0, 0, MAX_FRAME_DT);
+    const frameDt = clamp(Number.isFinite(rawDt) ? rawDt : 0, 0, MAX_FRAME_DT);
+    const dt = clamp(frameDt * this.timeScale, 0, MAX_FRAME_DT);
     if (dt <= 0) return;
 
     this.elapsed += dt;
     const progress = clamp(this.elapsed / this.realTotal, 0, 1);
     this.minute = clamp(Math.floor(progress * this.matchMinutes) + 1, 1, this.matchMinutes);
 
+    this.manualSelectionTimer = Math.max(0, this.manualSelectionTimer - dt);
     this.handleUserSwitch();
+    this.autoSelectUserPlayer();
 
     for (const entity of this.entities) {
       entity.cooldown = Math.max(0, entity.cooldown - dt);
@@ -303,7 +333,7 @@ export class MatchEngine {
 
     this.prevInput = { ...this.input };
     this.hudAccumulator += dt;
-    if (this.hudAccumulator >= 0.1 || this.finished) {
+    if (this.hudAccumulator >= 0.25 || this.finished) {
       this.hudAccumulator = 0;
       this.onHud?.(this.getHud());
     }
@@ -382,9 +412,51 @@ export class MatchEngine {
     this.resetKickoff(scoringSide === 'home' ? 'away' : 'home');
   }
 
+  private consumeActionPress(action: 'pass' | 'longPass' | 'shoot' | 'switchPlayer' | 'slide'): boolean {
+    const countField = `${action}PressCount` as const;
+    const count = Number(this.input[countField] ?? 0);
+    if (count < this.actionPressCounts[action]) {
+      this.actionPressCounts[action] = count;
+    }
+    const countedPress = count > this.actionPressCounts[action];
+    if (countedPress) this.actionPressCounts[action] = count;
+    return countedPress || (this.input[action] && !this.prevInput[action]);
+  }
+
   private handleUserSwitch(): void {
-    if (!this.input.switchPlayer || this.prevInput.switchPlayer) return;
+    if (!this.consumeActionPress('switchPlayer')) return;
     this.selectBestUserPlayer(false);
+    this.manualSelectionTimer = 2.25;
+  }
+
+  private autoSelectUserPlayer(): void {
+    if (this.manualSelectionTimer > 0) return;
+    if (this.carrier?.side === this.opt.userSide) {
+      this.activeUserId = this.carrier.id;
+      return;
+    }
+
+    const candidates = this.entities
+      .filter((entity) => entity.side === this.opt.userSide && !entity.isGk)
+      .sort((a, b) => dist(a.pos, this.ball) - dist(b.pos, this.ball));
+    const nearest = candidates[0];
+    if (!nearest) {
+      this.activeUserId = null;
+      return;
+    }
+
+    const current = this.entities.find((entity) => entity.id === this.activeUserId);
+    if (!current || current.isGk || current.side !== this.opt.userSide) {
+      this.activeUserId = nearest.id;
+      return;
+    }
+    if (current.id === nearest.id) return;
+
+    const currentDistance = dist(current.pos, this.ball);
+    const nearestDistance = dist(nearest.pos, this.ball);
+    if (nearestDistance + 1.15 < currentDistance || currentDistance > 10) {
+      this.activeUserId = nearest.id;
+    }
   }
 
   private selectBestUserPlayer(forceNearest: boolean): void {
@@ -401,8 +473,12 @@ export class MatchEngine {
       return;
     }
 
-    if (!forceNearest && candidates[0].id === this.activeUserId && candidates[1]) {
-      this.activeUserId = candidates[1].id;
+    if (!forceNearest) {
+      const switchable = candidates.slice(0, 5);
+      const currentIndex = switchable.findIndex((candidate) => candidate.id === this.activeUserId);
+      this.activeUserId = currentIndex >= 0
+        ? switchable[(currentIndex + 1) % switchable.length].id
+        : switchable[0].id;
     } else {
       this.activeUserId = candidates[0].id;
     }
@@ -432,17 +508,24 @@ export class MatchEngine {
     }
 
     if (
-      this.input.slide &&
-      !this.prevInput.slide &&
+      this.consumeActionPress('slide') &&
       entity.slideCooldown <= 0 &&
       !entity.isGk &&
       !isCarrier
     ) {
       const towardBall = norm({ x: this.ball.x - entity.pos.x, y: this.ball.y - entity.pos.y });
       const direction = Math.hypot(entity.vel.x, entity.vel.y) > 0.2 ? norm(entity.vel) : towardBall;
-      entity.vel = { x: direction.x * maxSpeed * 1.85, y: direction.y * maxSpeed * 1.85 };
-      entity.sliding = 0.42;
-      entity.slideCooldown = 1.35;
+      const opponentCarrier = this.carrier && this.carrier.side !== entity.side ? this.carrier : null;
+      if (opponentCarrier && dist(entity.pos, opponentCarrier.pos) < 2.05) {
+        this.stealBall(entity, false);
+        entity.vel.x *= 0.45;
+        entity.vel.y *= 0.45;
+        entity.slideCooldown = 0.7;
+      } else {
+        entity.vel = { x: direction.x * maxSpeed * 1.85, y: direction.y * maxSpeed * 1.85 };
+        entity.sliding = 0.42;
+        entity.slideCooldown = 1.35;
+      }
       return;
     }
 
@@ -471,9 +554,11 @@ export class MatchEngine {
         const goalX = entity.side === 'home' ? PITCH_X : 0;
         entity.facing = norm({ x: goalX - entity.pos.x, y: CENTER_Y - entity.pos.y });
       }
-      if (this.input.pass && !this.prevInput.pass && entity.cooldown <= 0) {
-        this.doPass(entity, entity.side);
-      } else if (this.input.shoot && !this.prevInput.shoot && entity.cooldown <= 0) {
+      if (this.consumeActionPress('pass') && entity.cooldown <= 0) {
+        this.doPass(entity, entity.side, 'short');
+      } else if (this.consumeActionPress('longPass') && entity.cooldown <= 0) {
+        this.doPass(entity, entity.side, 'long');
+      } else if (this.consumeActionPress('shoot') && entity.cooldown <= 0) {
         // user aims in their facing direction
         const aimDir = norm(entity.facing);
         this.doShoot(entity, entity.side, aimDir);
@@ -563,11 +648,12 @@ export class MatchEngine {
       if (pressRank === 0) {
         this.moveTo(entity, opponentCarrier.pos, speed);
         const tackleRate = 0.45 + Math.max(0, entity.player.defending - 50) / 55;
-        if (carrierDistance < 1.55 && this.chancePerSecond(tackleRate, dt)) {
+        if (carrierDistance < 1.55 && entity.cooldown <= 0 && this.chancePerSecond(tackleRate, dt)) {
           this.stealBall(entity, false);
         } else if (
           carrierDistance > 1.4 &&
           carrierDistance < 3.1 &&
+          entity.cooldown <= 0 &&
           entity.slideCooldown <= 0 &&
           this.chancePerSecond(0.12, dt)
         ) {
@@ -645,8 +731,8 @@ export class MatchEngine {
     if (!current || current.side === by.side) return;
 
     const dribbling = current.player.pace * 0.45 + current.player.passing * 0.3 + current.player.rating * 0.25;
-    const tackling = by.player.defending * 0.55 + by.player.pace * 0.2 + by.player.rating * 0.25 + (slide ? 10 : 0);
-    const success = clamp(tackling / Math.max(1, dribbling + tackling), 0.2, 0.82);
+    const tackling = by.player.defending * 0.55 + by.player.pace * 0.2 + by.player.rating * 0.25 + (slide ? 10 : 0) + (by.side === this.opt.userSide ? 12 : 0);
+    const success = clamp(tackling / Math.max(1, dribbling + tackling), 0.2, by.side === this.opt.userSide ? 0.88 : 0.82);
 
     if (this.rng() < success) {
       this.carrier = by;
@@ -665,8 +751,9 @@ export class MatchEngine {
     }
   }
 
-  private tryCapture(entity: Entity, goalkeeperBonus = false): void {
-    if (dist(entity.pos, this.ball) > (goalkeeperBonus ? 1.85 : BALL_CAPTURE_RADIUS)) return;
+  private tryCapture(entity: Entity, goalkeeperBonus = false, captureRadius = BALL_CAPTURE_RADIUS): void {
+    if (entity.cooldown > 0) return;
+    if (dist(entity.pos, this.ball) > Math.max(goalkeeperBonus ? 1.85 : 0, captureRadius)) return;
 
     if (!this.carrier) {
       this.carrier = entity;
@@ -688,7 +775,7 @@ export class MatchEngine {
     }
   }
 
-  private doPass(entity: Entity, side: 'home' | 'away'): void {
+  private doPass(entity: Entity, side: 'home' | 'away', intent: 'balanced' | 'short' | 'long' = 'balanced'): void {
     const forward = side === 'home' ? 1 : -1;
     const teammates = this.entities.filter((candidate) => candidate.side === side && candidate !== entity && !candidate.isGk);
     if (teammates.length === 0) return;
@@ -706,7 +793,14 @@ export class MatchEngine {
       const laneRisk = this.passLaneRisk(entity.pos, candidate.pos, side);
       // penalize very short passes slightly but don't exclude them
       const shortPenalty = distance < 3 ? 5 : 0;
-      const score = forwardProgress * 1.25 - Math.abs(candidate.pos.y - entity.pos.y) * 0.08 - nearbyOpponents * 8 - laneRisk * 7 - distance * 0.04 - shortPenalty + this.rng() * 4;
+      const directionalAlignment = norm({ x: candidate.pos.x - entity.pos.x, y: candidate.pos.y - entity.pos.y });
+      const facingBonus = (directionalAlignment.x * entity.facing.x + directionalAlignment.y * entity.facing.y) * (intent === 'balanced' ? 2 : 5);
+      const distanceScore = intent === 'short'
+        ? -Math.abs(distance - 9) * 0.55 - Math.max(0, distance - 23) * 2
+        : intent === 'long'
+          ? forwardProgress * 1.15 + Math.min(distance, 32) * 0.22 - Math.max(0, 20 - distance) * 0.45
+          : forwardProgress * 1.25 - distance * 0.04;
+      const score = distanceScore + facingBonus - Math.abs(candidate.pos.y - entity.pos.y) * 0.08 - nearbyOpponents * 8 - laneRisk * 7 - shortPenalty + this.rng() * 4;
       if (score > bestScore) {
         best = candidate;
         bestScore = score;
@@ -721,7 +815,11 @@ export class MatchEngine {
     };
     const direction = norm({ x: target.x - entity.pos.x, y: target.y - entity.pos.y });
     const passDistance = dist(entity.pos, target);
-    const power = clamp(13 + passDistance * 0.35 + passing / 14, 14, 28) * PASS_SPEED_MULTIPLIER;
+    const power = (intent === 'long'
+      ? clamp(17 + passDistance * 0.48 + passing / 12, 20, 34)
+      : intent === 'short'
+        ? clamp(11 + passDistance * 0.34 + passing / 16, 12, 22)
+        : clamp(13 + passDistance * 0.35 + passing / 14, 14, 28)) * PASS_SPEED_MULTIPLIER;
 
     this.lastTouch = entity;
     this.ball = {
@@ -822,8 +920,12 @@ export class MatchEngine {
     const ballSpeed = Math.hypot(this.ballVel.x, this.ballVel.y);
     const candidates = [...this.entities].sort((a, b) => dist(a.pos, this.ball) - dist(b.pos, this.ball));
     const nearest = candidates[0];
-    if (nearest && dist(nearest.pos, this.ball) < BALL_CAPTURE_RADIUS && ballSpeed < 15) {
-      this.tryCapture(nearest, nearest.isGk);
+    if (!nearest) return;
+    const receivingTeammate = Boolean(this.lastTouch && nearest.side === this.lastTouch.side);
+    const captureRadius = receivingTeammate ? 2.05 : BALL_CAPTURE_RADIUS;
+    const captureSpeedLimit = receivingTeammate ? 26 : 15;
+    if (dist(nearest.pos, this.ball) < captureRadius && ballSpeed < captureSpeedLimit) {
+      this.tryCapture(nearest, nearest.isGk, captureRadius);
     }
   }
 

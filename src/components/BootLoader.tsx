@@ -38,6 +38,11 @@ export function BootLoader({ children }: BootLoaderProps) {
     const registerWorker = async () => {
       if (!('serviceWorker' in navigator)) return;
       try {
+        if (import.meta.env.DEV) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map((registration) => registration.unregister()));
+          return;
+        }
         await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       } catch {
         // The application remains fully usable when service workers are unavailable.
@@ -63,7 +68,8 @@ export function BootLoader({ children }: BootLoaderProps) {
         }
       });
 
-      await Promise.allSettled([registerWorker(), ...tasks]);
+      void registerWorker();
+      await Promise.allSettled(tasks);
       const remaining = Math.max(0, 780 - (performance.now() - started));
       if (remaining > 0) await new Promise((resolve) => window.setTimeout(resolve, remaining));
       if (cancelled) return;

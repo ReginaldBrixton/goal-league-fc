@@ -65,6 +65,10 @@
   animation: shimmer 1.5s infinite;
 }
 
+.featured-css-figure {
+  transform: scale(1.45);
+}
+
 .featured-info {
   flex: 1;
   display: flex;

@@ -9,8 +9,9 @@ test('arrow keys exclusively map to player movement', () => {
   assert.equal(keyboardAction('ArrowRight'), 'right');
 });
 
-test('WASD maps to pass, switch, tackle and shoot', () => {
+test('WASD plus E map to short pass, long pass, switch, tackle and shoot', () => {
   assert.equal(keyboardAction('KeyW'), 'pass');
+  assert.equal(keyboardAction('KeyE'), 'longPass');
   assert.equal(keyboardAction('KeyA'), 'switchPlayer');
   assert.equal(keyboardAction('KeyS'), 'slide');
   assert.equal(keyboardAction('KeyD'), 'shoot');

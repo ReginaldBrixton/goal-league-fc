@@ -1,9 +1,7 @@
-import { useMemo, useState, Suspense } from 'react';
-import type { ChangeEvent } from 'react';
+import { useMemo, useState } from 'react';
+import type { ChangeEvent, CSSProperties } from 'react';
 import { useGame } from '../store/gameStore';
 import { Player3DCard } from '../three/Player3DCard';
-import { PlayerScene } from '../three/PlayerScene';
-import { PlayerModel } from '../three/PlayerModel';
 import type { Player } from '../types';
 import './TransferMarket.css';
 
@@ -139,21 +137,20 @@ export function TransferMarket() {
 
       {tab === 'market' && featured && (
         <div className="featured-spotlight glass-panel">
-          <div className="featured-scene">
-            <Suspense fallback={<div className="featured-fallback" />}>
-              <PlayerScene cameraMode="card" frameloop="always">
-                <PlayerModel
-                  position={[0, -0.3, 0]}
-                  scale={0.7}
-                  teamId="free-agent"
-                  primaryColor="#e8eef5"
-                  secondaryColor="#1a1a1a"
-                  number={featured.rating}
-                  isGK={featured.position === 'GK'}
-                  animation="dribble"
-                />
-              </PlayerScene>
-            </Suspense>
+          <div
+            className="featured-scene pc3d-css-avatar"
+            style={{
+              '--kit-primary': '#e8eef5',
+              '--kit-secondary': '#1a1a1a',
+            } as CSSProperties}
+            aria-hidden="true"
+          >
+            <span className="pc3d-avatar-shine" />
+            <div className="pc3d-css-figure featured-css-figure">
+              <span className="pc3d-css-head" />
+              <span className="pc3d-css-body">{featured.rating}</span>
+              <span className="pc3d-css-legs" />
+            </div>
           </div>
           <div className="featured-info">
             <span className="featured-label">Top Free Agent</span>

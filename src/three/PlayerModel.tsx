@@ -51,6 +51,7 @@ export function PlayerModel({
   const leftKneeRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
   const rightKneeRef = useRef<THREE.Group>(null);
+  const lastAnimationFrameRef = useRef(0);
 
   const boneRefs: BoneRefs = {
     root: rootRef as RefObject<THREE.Group | null>,
@@ -97,7 +98,10 @@ export function PlayerModel({
   const hairColor = appearance.hairColor;
 
   useFrame(() => {
-    applyAnimation(boneRefs, animation, performance.now() / 1000 * (variant === 'match' ? MATCH_ANIMATION_RATE : 1));
+    const now = performance.now() / 1000;
+    if (variant === 'match' && now - lastAnimationFrameRef.current < 1 / 30) return;
+    lastAnimationFrameRef.current = now;
+    applyAnimation(boneRefs, animation, now * (variant === 'match' ? MATCH_ANIMATION_RATE : 1));
   });
 
   return (
@@ -221,81 +225,137 @@ export function PlayerModel({
           </group>
 
           <group ref={leftArmRef} position={[0.245, 0.18, 0]}>
-            <mesh castShadow={shadows} position={[0, -0.125, 0]}>
-              <capsuleGeometry args={[0.055, 0.19, detailed ? 8 : 4, segments]} />
-              <meshStandardMaterial color={sleeveColor} roughness={0.6} />
-            </mesh>
-            <group ref={leftElbowRef} position={[0, -0.27, 0]}>
-              <mesh castShadow={shadows} position={[0, -0.105, 0]}>
-                <capsuleGeometry args={[0.044, 0.16, detailed ? 7 : 4, segments]} />
-                <meshStandardMaterial color={resolvedSkinColor} roughness={0.58} />
-              </mesh>
-              {(appearance.accessory === 'left-wristband' || appearance.accessory === 'arm-sleeve') && (
-                <mesh position={[0, -0.16, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
-                  <torusGeometry args={[0.047, appearance.accessory === 'arm-sleeve' ? 0.025 : 0.012, 6, 14]} />
-                  <meshStandardMaterial color={appearance.accessoryColor} roughness={0.62} />
+            {detailed ? (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.125, 0]}>
+                  <capsuleGeometry args={[0.055, 0.19, 8, segments]} />
+                  <meshStandardMaterial color={sleeveColor} roughness={0.6} />
                 </mesh>
-              )}
-              <mesh position={[0, -0.22, 0.008]} castShadow={shadows}>
-                <sphereGeometry args={[0.052, segments, Math.max(6, segments - 2)]} />
-                <meshStandardMaterial color={resolvedSkinColor} roughness={0.55} />
-              </mesh>
-            </group>
+                <group ref={leftElbowRef} position={[0, -0.27, 0]}>
+                  <mesh castShadow={shadows} position={[0, -0.105, 0]}>
+                    <capsuleGeometry args={[0.044, 0.16, 7, segments]} />
+                    <meshStandardMaterial color={resolvedSkinColor} roughness={0.58} />
+                  </mesh>
+                  {(appearance.accessory === 'left-wristband' || appearance.accessory === 'arm-sleeve') && (
+                    <mesh position={[0, -0.16, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
+                      <torusGeometry args={[0.047, appearance.accessory === 'arm-sleeve' ? 0.025 : 0.012, 6, 14]} />
+                      <meshStandardMaterial color={appearance.accessoryColor} roughness={0.62} />
+                    </mesh>
+                  )}
+                  <mesh position={[0, -0.22, 0.008]} castShadow={shadows}>
+                    <sphereGeometry args={[0.052, segments, Math.max(6, segments - 2)]} />
+                    <meshStandardMaterial color={resolvedSkinColor} roughness={0.55} />
+                  </mesh>
+                </group>
+              </>
+            ) : (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.23, 0]}>
+                  <capsuleGeometry args={[0.052, 0.43, 4, 7]} />
+                  <meshStandardMaterial color={sleeveColor} roughness={0.64} />
+                </mesh>
+                <group ref={leftElbowRef} position={[0, -0.27, 0]} />
+              </>
+            )}
           </group>
 
           <group ref={rightArmRef} position={[-0.245, 0.18, 0]}>
-            <mesh castShadow={shadows} position={[0, -0.125, 0]}>
-              <capsuleGeometry args={[0.055, 0.19, detailed ? 8 : 4, segments]} />
-              <meshStandardMaterial color={sleeveColor} roughness={0.6} />
-            </mesh>
-            <group ref={rightElbowRef} position={[0, -0.27, 0]}>
-              <mesh castShadow={shadows} position={[0, -0.105, 0]}>
-                <capsuleGeometry args={[0.044, 0.16, detailed ? 7 : 4, segments]} />
-                <meshStandardMaterial color={resolvedSkinColor} roughness={0.58} />
-              </mesh>
-              {(appearance.accessory === 'right-wristband') && (
-                <mesh position={[0, -0.16, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
-                  <torusGeometry args={[0.047, 0.012, 6, 14]} />
-                  <meshStandardMaterial color={appearance.accessoryColor} roughness={0.62} />
+            {detailed ? (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.125, 0]}>
+                  <capsuleGeometry args={[0.055, 0.19, 8, segments]} />
+                  <meshStandardMaterial color={sleeveColor} roughness={0.6} />
                 </mesh>
-              )}
-              <mesh position={[0, -0.22, 0.008]} castShadow={shadows}>
-                <sphereGeometry args={[0.052, segments, Math.max(6, segments - 2)]} />
-                <meshStandardMaterial color={resolvedSkinColor} roughness={0.55} />
-              </mesh>
-            </group>
+                <group ref={rightElbowRef} position={[0, -0.27, 0]}>
+                  <mesh castShadow={shadows} position={[0, -0.105, 0]}>
+                    <capsuleGeometry args={[0.044, 0.16, 7, segments]} />
+                    <meshStandardMaterial color={resolvedSkinColor} roughness={0.58} />
+                  </mesh>
+                  {(appearance.accessory === 'right-wristband') && (
+                    <mesh position={[0, -0.16, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
+                      <torusGeometry args={[0.047, 0.012, 6, 14]} />
+                      <meshStandardMaterial color={appearance.accessoryColor} roughness={0.62} />
+                    </mesh>
+                  )}
+                  <mesh position={[0, -0.22, 0.008]} castShadow={shadows}>
+                    <sphereGeometry args={[0.052, segments, Math.max(6, segments - 2)]} />
+                    <meshStandardMaterial color={resolvedSkinColor} roughness={0.55} />
+                  </mesh>
+                </group>
+              </>
+            ) : (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.23, 0]}>
+                  <capsuleGeometry args={[0.052, 0.43, 4, 7]} />
+                  <meshStandardMaterial color={sleeveColor} roughness={0.64} />
+                </mesh>
+                <group ref={rightElbowRef} position={[0, -0.27, 0]} />
+              </>
+            )}
           </group>
 
           <group ref={leftLegRef} position={[0.105, -0.45, 0]} scale={[1, appearance.legScale, 1]}>
-            <mesh castShadow={shadows} position={[0, -0.14, 0]}>
-              <capsuleGeometry args={[0.066, 0.23, detailed ? 8 : 4, segments]} />
-              <meshStandardMaterial color={shortsColor} roughness={0.7} />
-            </mesh>
-            <group ref={leftKneeRef} position={[0, -0.31, 0]}>
-              <mesh castShadow={shadows} position={[0, -0.145, 0]}>
-                <capsuleGeometry args={[0.052, 0.22, detailed ? 7 : 4, segments]} />
-                <meshStandardMaterial color={socksColor} roughness={0.7} />
-              </mesh>
-              <RoundedBox args={[0.115, 0.07, 0.24]} radius={0.025} smoothness={2} position={[0, -0.31, 0.065]} castShadow={shadows}>
-                <meshStandardMaterial color={bootColor} roughness={0.4} metalness={0.05} />
-              </RoundedBox>
-            </group>
+            {detailed ? (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.14, 0]}>
+                  <capsuleGeometry args={[0.066, 0.23, 8, segments]} />
+                  <meshStandardMaterial color={shortsColor} roughness={0.7} />
+                </mesh>
+                <group ref={leftKneeRef} position={[0, -0.31, 0]}>
+                  <mesh castShadow={shadows} position={[0, -0.145, 0]}>
+                    <capsuleGeometry args={[0.052, 0.22, 7, segments]} />
+                    <meshStandardMaterial color={socksColor} roughness={0.7} />
+                  </mesh>
+                  <RoundedBox args={[0.115, 0.07, 0.24]} radius={0.025} smoothness={2} position={[0, -0.31, 0.065]} castShadow={shadows}>
+                    <meshStandardMaterial color={bootColor} roughness={0.4} metalness={0.05} />
+                  </RoundedBox>
+                </group>
+              </>
+            ) : (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.28, 0]}>
+                  <capsuleGeometry args={[0.058, 0.5, 4, 7]} />
+                  <meshStandardMaterial color={socksColor} roughness={0.7} />
+                </mesh>
+                <mesh position={[0, -0.6, 0.055]} castShadow={shadows}>
+                  <boxGeometry args={[0.11, 0.065, 0.22]} />
+                  <meshStandardMaterial color={bootColor} roughness={0.44} />
+                </mesh>
+                <group ref={leftKneeRef} position={[0, -0.31, 0]} />
+              </>
+            )}
           </group>
 
           <group ref={rightLegRef} position={[-0.105, -0.45, 0]} scale={[1, appearance.legScale, 1]}>
-            <mesh castShadow={shadows} position={[0, -0.14, 0]}>
-              <capsuleGeometry args={[0.066, 0.23, detailed ? 8 : 4, segments]} />
-              <meshStandardMaterial color={shortsColor} roughness={0.7} />
-            </mesh>
-            <group ref={rightKneeRef} position={[0, -0.31, 0]}>
-              <mesh castShadow={shadows} position={[0, -0.145, 0]}>
-                <capsuleGeometry args={[0.052, 0.22, detailed ? 7 : 4, segments]} />
-                <meshStandardMaterial color={socksColor} roughness={0.7} />
-              </mesh>
-              <RoundedBox args={[0.115, 0.07, 0.24]} radius={0.025} smoothness={2} position={[0, -0.31, 0.065]} castShadow={shadows}>
-                <meshStandardMaterial color={bootColor} roughness={0.4} metalness={0.05} />
-              </RoundedBox>
-            </group>
+            {detailed ? (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.14, 0]}>
+                  <capsuleGeometry args={[0.066, 0.23, 8, segments]} />
+                  <meshStandardMaterial color={shortsColor} roughness={0.7} />
+                </mesh>
+                <group ref={rightKneeRef} position={[0, -0.31, 0]}>
+                  <mesh castShadow={shadows} position={[0, -0.145, 0]}>
+                    <capsuleGeometry args={[0.052, 0.22, 7, segments]} />
+                    <meshStandardMaterial color={socksColor} roughness={0.7} />
+                  </mesh>
+                  <RoundedBox args={[0.115, 0.07, 0.24]} radius={0.025} smoothness={2} position={[0, -0.31, 0.065]} castShadow={shadows}>
+                    <meshStandardMaterial color={bootColor} roughness={0.4} metalness={0.05} />
+                  </RoundedBox>
+                </group>
+              </>
+            ) : (
+              <>
+                <mesh castShadow={shadows} position={[0, -0.28, 0]}>
+                  <capsuleGeometry args={[0.058, 0.5, 4, 7]} />
+                  <meshStandardMaterial color={socksColor} roughness={0.7} />
+                </mesh>
+                <mesh position={[0, -0.6, 0.055]} castShadow={shadows}>
+                  <boxGeometry args={[0.11, 0.065, 0.22]} />
+                  <meshStandardMaterial color={bootColor} roughness={0.44} />
+                </mesh>
+                <group ref={rightKneeRef} position={[0, -0.31, 0]} />
+              </>
+            )}
           </group>
         </group>
       </group>

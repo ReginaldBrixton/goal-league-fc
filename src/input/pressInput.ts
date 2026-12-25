@@ -6,12 +6,21 @@ export type DigitalInputAction =
   | 'left'
   | 'right'
   | 'pass'
+  | 'longPass'
   | 'shoot'
   | 'switchPlayer'
   | 'slide';
 
 interface InputRef {
   current: InputState;
+}
+
+export type PressCountableAction = 'pass' | 'longPass' | 'shoot' | 'switchPlayer' | 'slide';
+
+export function incrementInputPress(inputRef: InputRef, action: PressCountableAction): void {
+  const countField = `${action}PressCount`;
+  const mutableInput = inputRef.current as unknown as Record<string, boolean | number | undefined>;
+  mutableInput[countField] = Number(mutableInput[countField] ?? 0) + 1;
 }
 
 export interface PressInputController {
@@ -28,6 +37,7 @@ const DIGITAL_ACTIONS: DigitalInputAction[] = [
   'left',
   'right',
   'pass',
+  'longPass',
   'shoot',
   'switchPlayer',
   'slide',
@@ -65,6 +75,8 @@ export function createPressInputController(
     const pointers = actionPointers.get(action) ?? new Set<number>();
     pointers.add(pointerId);
     actionPointers.set(action, pointers);
+    const countable = action === 'pass' || action === 'longPass' || action === 'shoot' || action === 'switchPlayer' || action === 'slide';
+    if (!inputRef.current[action] && countable) incrementInputPress(inputRef, action);
     inputRef.current[action] = true;
     notify();
   };
@@ -73,6 +85,12 @@ export function createPressInputController(
     pointerActions.clear();
     actionPointers.clear();
     for (const action of DIGITAL_ACTIONS) inputRef.current[action] = false;
+    const mutableInput = inputRef.current as unknown as Record<string, boolean | number | undefined>;
+    delete mutableInput.passPressCount;
+    delete mutableInput.longPassPressCount;
+    delete mutableInput.shootPressCount;
+    delete mutableInput.switchPlayerPressCount;
+    delete mutableInput.slidePressCount;
     notify();
   };
 

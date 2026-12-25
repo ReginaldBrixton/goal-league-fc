@@ -108,6 +108,76 @@
   border-bottom: 1px solid var(--glass-border);
 }
 
+.pc3d-css-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 92%, color-mix(in srgb, var(--kit-primary) 32%, transparent) 0 24%, transparent 25%),
+    linear-gradient(135deg, color-mix(in srgb, var(--kit-primary) 30%, #071019), color-mix(in srgb, var(--kit-secondary) 34%, #101c28));
+}
+
+.pc3d-avatar-shine {
+  position: absolute;
+  inset: -35% auto auto -20%;
+  width: 70%;
+  height: 160%;
+  transform: rotate(24deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+}
+
+.pc3d-css-figure {
+  position: relative;
+  width: 58px;
+  height: 96px;
+  filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.36));
+}
+
+.pc3d-css-head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #d7a276, #7b4d38);
+}
+
+.pc3d-css-body {
+  position: absolute;
+  left: 50%;
+  top: 23px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%);
+  border-radius: 14px 14px 9px 9px;
+  color: rgba(255, 255, 255, 0.9);
+  background:
+    linear-gradient(90deg, transparent 43%, rgba(255, 255, 255, 0.22) 44% 56%, transparent 57%),
+    linear-gradient(145deg, var(--kit-primary), color-mix(in srgb, var(--kit-primary) 58%, black));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 18px;
+  font-weight: 900;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.pc3d-css-legs {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 42px;
+  height: 29px;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(90deg, var(--kit-secondary) 0 39%, transparent 40% 60%, var(--kit-secondary) 61%),
+    linear-gradient(#111820, #111820);
+  border-radius: 0 0 11px 11px;
+}
+
 .pc3d-content {
   padding: 10px 12px;
 }

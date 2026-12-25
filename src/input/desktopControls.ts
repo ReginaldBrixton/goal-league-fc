@@ -4,6 +4,7 @@ export type KeyboardAction =
   | 'left'
   | 'right'
   | 'pass'
+  | 'longPass'
   | 'shoot'
   | 'switchPlayer'
   | 'slide';
@@ -17,6 +18,8 @@ export function keyboardAction(code: string): KeyboardAction | null {
     case 'KeyW':
     case 'Space':
     case 'KeyJ': return 'pass';
+    case 'KeyE':
+    case 'KeyF': return 'longPass';
     case 'KeyA':
     case 'KeyQ':
     case 'ShiftLeft':

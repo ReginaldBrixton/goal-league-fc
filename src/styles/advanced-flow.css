@@ -1323,12 +1323,15 @@ button {
 
 .game-action-buttons {
   position: relative;
-  width: 204px;
-  height: 156px;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  grid-template-rows: repeat(2, auto);
+  gap: 8px;
+  align-items: center;
 }
 
 .game-action {
-  position: absolute;
+  position: relative;
   width: 68px;
   height: 68px;
   padding: 0;
@@ -1367,10 +1370,11 @@ button {
   color: rgba(4, 20, 12, 0.65);
 }
 
-.game-action.shoot { right: 0; top: 37px; }
-.game-action.pass { right: 69px; top: 0; }
-.game-action.slide { right: 69px; bottom: 0; }
-.game-action.switchPlayer { left: 0; top: 44px; width: 56px; height: 56px; }
+.game-action.pass { grid-column: 2; grid-row: 1; }
+.game-action.longPass { grid-column: 3; grid-row: 1; }
+.game-action.slide { grid-column: 2; grid-row: 2; }
+.game-action.shoot { grid-column: 3; grid-row: 2; }
+.game-action.switchPlayer { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 56px; height: 56px; }
 
 .game-modal-layer {
   position: absolute;
@@ -2113,8 +2117,7 @@ button {
   }
 
   .game-action-buttons {
-    width: 156px;
-    height: 126px;
+    gap: 6px;
   }
 
   .game-action {
@@ -2122,10 +2125,7 @@ button {
     height: 56px;
   }
 
-  .game-action.shoot { top: 31px; }
-  .game-action.pass { right: 56px; }
-  .game-action.slide { right: 56px; }
-  .game-action.switchPlayer { width: 46px; height: 46px; top: 37px; }
+  .game-action.switchPlayer { width: 46px; height: 46px; }
 
   .game-action b {
     font-size: 14px;

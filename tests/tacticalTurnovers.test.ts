@@ -77,6 +77,7 @@ function emptyInput(): InputState {
     left: false,
     right: false,
     pass: false,
+    longPass: false,
     shoot: false,
     switchPlayer: false,
     slide: false,
@@ -202,4 +203,158 @@ test('an opponent winning the ball in midfield settles and releases it instead o
 
   assert.ok(outletPass, 'the tackle winner never released the ball to a different teammate');
   assert.ok(turnoverTravel < 3.5, `the tackle winner glided ${turnoverTravel.toFixed(2)}m before making the outlet pass`);
+});
+
+test('a quick tapped short pass is consumed even when the key is released before the next frame', () => {
+  const engine = createEngine(29);
+  const state = internals(engine);
+  const active = state.entities.find((entity) => entity.id === state.activeUserId)!;
+  state.carrier = active;
+  active.cooldown = 0;
+
+  const input = emptyInput();
+  input.pass = false;
+  input.passPressCount = 1;
+  engine.setInput(input);
+  engine.update(1 / 60);
+
+  assert.equal(state.carrier, null);
+  assert.ok(magnitude(state.ballVel) > 6, `short pass produced only ${magnitude(state.ballVel).toFixed(2)}m/s`);
+});
+
+test('a quick tapped long pass is consumed independently and launches a faster ball', () => {
+  const engine = createEngine(31);
+  const state = internals(engine);
+  const active = state.entities.find((entity) => entity.id === state.activeUserId)!;
+  state.carrier = active;
+  active.cooldown = 0;
+
+  const input = emptyInput();
+  input.longPass = false;
+  input.longPassPressCount = 1;
+  engine.setInput(input);
+  engine.update(1 / 60);
+
+  assert.equal(state.carrier, null);
+  assert.ok(magnitude(state.ballVel) > 12, `long pass produced only ${magnitude(state.ballVel).toFixed(2)}m/s`);
+});
+
+test('loose balls automatically select the nearest user player', () => {
+  const engine = createEngine(37);
+  const state = internals(engine);
+  const users = state.entities.filter((entity) => entity.side === 'home' && !entity.isGk);
+  const nearest = users[0];
+  const far = users[1];
+
+  for (const entity of users) entity.pos = { x: 20, y: 10 };
+  nearest.pos = { x: 51, y: 34 };
+  far.pos = { x: 22, y: 12 };
+  state.ball = { x: 50, y: 34 };
+  state.ballVel = { x: 0, y: 0 };
+  state.carrier = null;
+  state.activeUserId = far.id;
+
+  engine.setInput(emptyInput());
+  engine.update(1 / 60);
+
+  assert.equal(state.activeUserId, nearest.id);
+});
+
+test('a quick tapped shoot is consumed even when the key is released before the next frame', () => {
+  const engine = createEngine(43);
+  const state = internals(engine);
+  const active = state.entities.find((entity) => entity.id === state.activeUserId)!;
+  state.carrier = active;
+  active.cooldown = 0;
+  active.facing = { x: 1, y: 0 };
+
+  const input = emptyInput();
+  input.shoot = false;
+  input.shootPressCount = 1;
+  engine.setInput(input);
+  engine.update(1 / 60);
+
+  assert.equal(state.carrier, null);
+  assert.ok(magnitude(state.ballVel) > 18, `shot produced only ${magnitude(state.ballVel).toFixed(2)}m/s`);
+  assert.equal(engine.getHud().shotsHome, 1);
+});
+
+test('manual switching selects another nearby user player and resists immediate automatic reversion', () => {
+  const engine = createEngine(47);
+  const state = internals(engine);
+  const users = state.entities.filter((entity) => entity.side === 'home' && !entity.isGk);
+  const nearest = users[0];
+  const second = users[1];
+
+  for (const [index, entity] of users.entries()) entity.pos = { x: 15 + index * 2, y: 8 };
+  nearest.pos = { x: 50, y: 34 };
+  second.pos = { x: 52, y: 34 };
+  state.ball = { x: 49, y: 34 };
+  state.ballVel = { x: 0, y: 0 };
+  state.carrier = null;
+  state.activeUserId = nearest.id;
+
+  const input = emptyInput();
+  input.switchPlayer = false;
+  input.switchPlayerPressCount = 1;
+  engine.setInput(input);
+  engine.update(1 / 60);
+
+  assert.equal(state.activeUserId, second.id);
+  engine.setInput(emptyInput());
+  engine.update(1 / 60);
+  assert.equal(state.activeUserId, second.id);
+});
+
+test('a close user tackle can win possession from the opponent carrier', () => {
+  const engine = createEngine(53);
+  const state = internals(engine);
+  const active = state.entities.find((entity) => entity.side === 'home' && !entity.isGk)!;
+  const opponent = state.entities.find((entity) => entity.side === 'away' && !entity.isGk)!;
+
+  for (const [index, entity] of state.entities.filter((entity) => entity.side === 'home' && !entity.isGk).entries()) {
+    if (entity !== active) entity.pos = { x: 10, y: 8 + index };
+  }
+  active.pos = { x: 50, y: 34 };
+  opponent.pos = { x: 51, y: 34 };
+  state.ball = { x: 51.5, y: 34 };
+  state.ballVel = { x: 0, y: 0 };
+  state.carrier = opponent;
+  state.activeUserId = active.id;
+  active.slideCooldown = 0;
+  state.rng = () => 0;
+
+  const input = emptyInput();
+  input.slide = false;
+  input.slidePressCount = 1;
+  engine.setInput(input);
+  engine.update(1 / 60);
+
+  assert.equal(state.carrier?.id, active.id);
+});
+
+test('slow-motion time scale reduces simulated player movement', () => {
+  const normal = createEngine(41);
+  const slow = createEngine(41);
+  slow.setTimeScale(0.2);
+  const normalState = internals(normal);
+  const slowState = internals(slow);
+  const normalActive = normalState.entities.find((entity) => entity.id === normalState.activeUserId)!;
+  const slowActive = slowState.entities.find((entity) => entity.id === slowState.activeUserId)!;
+  const normalStart = { ...normalActive.pos };
+  const slowStart = { ...slowActive.pos };
+  const input = emptyInput();
+  input.moveX = 1;
+  input.moveY = 0;
+
+  normal.setInput({ ...input });
+  slow.setInput({ ...input });
+  for (let frame = 0; frame < 30; frame += 1) {
+    normal.update(1 / 60);
+    slow.update(1 / 60);
+  }
+
+  const normalTravel = Math.hypot(normalActive.pos.x - normalStart.x, normalActive.pos.y - normalStart.y);
+  const slowTravel = Math.hypot(slowActive.pos.x - slowStart.x, slowActive.pos.y - slowStart.y);
+  assert.ok(slowTravel < normalTravel * 0.55, `slow motion travel ${slowTravel.toFixed(2)}m was too close to normal ${normalTravel.toFixed(2)}m`);
 });

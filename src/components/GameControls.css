@@ -216,6 +216,24 @@
 }
 
 
+.game-slowmo-badge {
+  position: fixed;
+  top: max(64px, calc(env(safe-area-inset-top) + 58px));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 17;
+  padding: 7px 10px;
+  border: 1px solid rgba(216, 255, 80, 0.42);
+  border-radius: 9px;
+  color: #d8ff50;
+  background: rgba(4, 12, 18, 0.72);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
 .game-desktop-controls {
   position: fixed;
   left: 50%;

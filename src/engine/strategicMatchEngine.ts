@@ -67,7 +67,7 @@ interface MatchEngineInternals {
   moveTo: (entity: Entity, target: Vec, speed: number) => void;
   maxSpeed: (player: Player) => number;
   chancePerSecond: (rate: number, dt: number) => boolean;
-  doPass: (entity: Entity, side: 'home' | 'away') => void;
+  doPass: (entity: Entity, side: 'home' | 'away', intent?: 'balanced' | 'short' | 'long') => void;
   doShoot: (entity: Entity, side: 'home' | 'away') => void;
   stealBall: (entity: Entity, slide: boolean) => void;
   tryCapture: (entity: Entity, goalkeeperBonus?: boolean) => void;
@@ -97,6 +97,7 @@ export interface StrategicMatchOptions {
   userSide: 'home' | 'away';
   realSecondsPerMatchHalf: number;
   aiLevel: AILevel;
+  timeScale?: number;
 }
 
 export interface MatchDebugSnapshot {
@@ -137,10 +138,12 @@ function passLaneRisk(internal: MatchEngineInternals, from: Vec, to: Vec, side: 
   return risk;
 }
 
+type PassIntent = 'balanced' | 'transition' | 'short' | 'long';
+
 function selectBestPassTarget(
   internal: MatchEngineInternals,
   entity: Entity,
-  intent: 'balanced' | 'transition' = 'balanced',
+  intent: PassIntent = 'balanced',
 ): Entity | null {
   const forward = entity.side === 'home' ? 1 : -1;
   const teammates = internal.entities.filter(
@@ -151,8 +154,9 @@ function selectBestPassTarget(
 
   for (const candidate of teammates) {
     const passDistance = distance(entity.pos, candidate.pos);
-    const maximumDistance = intent === 'transition' ? 43 : 36;
-    if (passDistance < 2.5 || passDistance > maximumDistance) continue;
+    const maximumDistance = intent === 'short' ? 25 : intent === 'transition' || intent === 'long' ? 46 : 36;
+    const minimumDistance = intent === 'long' ? 5 : 2.5;
+    if (passDistance < minimumDistance || passDistance > maximumDistance) continue;
 
     const forwardProgress = (candidate.pos.x - entity.pos.x) * forward;
     const nearestOpponent = internal.entities
@@ -161,19 +165,27 @@ function selectBestPassTarget(
     const laneRisk = passLaneRisk(internal, entity.pos, candidate.pos, entity.side);
     const lateralDistance = Math.abs(candidate.pos.y - entity.pos.y);
     const openness = clamp(nearestOpponent - 2, 0, 8);
-    const preferredDistance = intent === 'transition' ? 16 : 12;
-    const longPassThreshold = intent === 'transition' ? 30 : 22;
+    const preferredDistance = intent === 'short' ? 8 : intent === 'long' ? 25 : intent === 'transition' ? 16 : 12;
+    const longPassThreshold = intent === 'short' ? 18 : intent === 'transition' || intent === 'long' ? 34 : 22;
     const distancePenalty =
-      Math.abs(passDistance - preferredDistance) * (intent === 'transition' ? 0.08 : 0.28) +
-      Math.max(0, passDistance - longPassThreshold) * (intent === 'transition' ? 0.12 : 0.5);
-    const backwardPenalty = Math.max(0, -forwardProgress) * (intent === 'transition' ? 0.22 : 0.52);
-    const transitionOutletBonus = intent === 'transition'
+      Math.abs(passDistance - preferredDistance) * (intent === 'transition' || intent === 'long' ? 0.08 : intent === 'short' ? 0.38 : 0.28) +
+      Math.max(0, passDistance - longPassThreshold) * (intent === 'transition' || intent === 'long' ? 0.12 : 0.5);
+    const backwardPenalty = Math.max(0, -forwardProgress) * (intent === 'transition' || intent === 'long' ? 0.22 : intent === 'short' ? 0.28 : 0.52);
+    const transitionOutletBonus = intent === 'transition' || intent === 'long'
       ? openness * 0.8 + clamp(13 - lateralDistance, 0, 13) * 0.08
       : 0;
+    const toCandidate = normalize({ x: candidate.pos.x - entity.pos.x, y: candidate.pos.y - entity.pos.y });
+    const facingAlignment = toCandidate.x * entity.facing.x + toCandidate.y * entity.facing.y;
+    const directionalBonus = intent === 'short'
+      ? facingAlignment * 5.5
+      : intent === 'long'
+        ? facingAlignment * 2.5
+        : 0;
     const score =
-      forwardProgress * (intent === 'transition' ? 0.78 : 0.28) +
-      openness * (intent === 'transition' ? 1.25 : 1.5) +
-      transitionOutletBonus -
+      forwardProgress * (intent === 'transition' || intent === 'long' ? 0.78 : intent === 'short' ? 0.16 : 0.28) +
+      openness * (intent === 'transition' || intent === 'long' ? 1.25 : 1.5) +
+      transitionOutletBonus +
+      directionalBonus -
       laneRisk * 9.2 -
       distancePenalty -
       lateralDistance * 0.02 -
@@ -193,10 +205,26 @@ function executeStrategicPass(
   state: StrategicState,
   entity: Entity,
   side: 'home' | 'away',
-  intent: 'balanced' | 'transition' = 'balanced',
+  intent: PassIntent = 'balanced',
 ): boolean {
   const targetEntity = selectBestPassTarget(internal, entity, intent);
-  if (!targetEntity) return false;
+  if (!targetEntity) {
+    if (intent !== 'short' && intent !== 'long') return false;
+    const direction = normalize(entity.facing);
+    if (Math.hypot(direction.x, direction.y) < 0.0001) return false;
+    const power = (intent === 'long' ? 30 : 16) * PASS_SPEED_MULTIPLIER;
+    internal.lastTouch = entity;
+    internal.ball = {
+      x: entity.pos.x + direction.x * 0.8,
+      y: entity.pos.y + direction.y * 0.8,
+    };
+    internal.ballVel = { x: direction.x * power, y: direction.y * power };
+    internal.carrier = null;
+    entity.cooldown = 0.32;
+    state.regainCarrierId = null;
+    state.regainClock = 0;
+    return true;
+  }
 
   const passing = clamp(entity.player.passing, 20, 99);
   const error = (100 - passing) / 100;
@@ -206,7 +234,11 @@ function executeStrategicPass(
   };
   const direction = normalize({ x: target.x - entity.pos.x, y: target.y - entity.pos.y });
   const passDistance = distance(entity.pos, target);
-  const power = clamp(13 + passDistance * 0.35 + passing / 14, 14, 28) * PASS_SPEED_MULTIPLIER;
+  const power = (intent === 'long' || intent === 'transition'
+    ? clamp(17 + passDistance * 0.48 + passing / 12, 20, 34)
+    : intent === 'short'
+      ? clamp(11 + passDistance * 0.34 + passing / 16, 12, 22)
+      : clamp(13 + passDistance * 0.35 + passing / 14, 14, 28)) * PASS_SPEED_MULTIPLIER;
 
   internal.lastTouch = entity;
   internal.ball = {
@@ -484,10 +516,11 @@ function controlStrategicAI(
         y: clamp(carrier.pos.y + lead.y * profile.reactionSeconds * 4, 1, PITCH_Y - 1),
       };
       internal.moveTo(entity, pressTarget, speed * (0.95 + profile.compactness * 0.08));
-      if (carrierDistance < 1.65 && internal.chancePerSecond(0.62 + entity.player.defending / 75, dt)) {
+      if (carrierDistance < 1.65 && entity.cooldown <= 0 && internal.chancePerSecond(0.62 + entity.player.defending / 75, dt)) {
         internal.stealBall(entity, false);
       } else if (
         carrierDistance > 1.5 && carrierDistance < 3.25 &&
+        entity.cooldown <= 0 &&
         entity.slideCooldown <= 0 &&
         internal.chancePerSecond(0.045 + profile.compactness * 0.09, dt)
       ) {
@@ -562,8 +595,8 @@ export function createStrategicMatchEngine(
   internal.controlUser = (entity, dt) => controlAnalogueUser(internal, originalControlUser, entity, dt);
   internal.controlAI = (entity, dt) => controlStrategicAI(internal, state, originalControlAI, entity, dt);
   internal.resolvePlayerOverlaps = () => resolveStablePlayerOverlaps(internal);
-  internal.doPass = (entity, side) => {
-    executeStrategicPass(internal, state, entity, side);
+  internal.doPass = (entity, side, intent = 'balanced') => {
+    executeStrategicPass(internal, state, entity, side, intent === 'long' ? 'long' : intent === 'short' ? 'short' : 'balanced');
   };
   internal.stealBall = (entity, slide) => {
     const previousCarrier = internal.carrier;
@@ -593,7 +626,7 @@ export function createStrategicMatchEngine(
     const user = internal.entities.find((entity) => entity.id === internal.activeUserId);
     if (!user) return null;
     const hasBall = internal.carrier === user;
-    const target = hasBall ? selectBestPassTarget(internal, user) : null;
+    const target = hasBall ? selectBestPassTarget(internal, user, 'short') : null;
     return {
       pos: user.pos,
       facing: user.facing,
@@ -604,7 +637,7 @@ export function createStrategicMatchEngine(
   };
 
   engine.update = (dt: number) => {
-    const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
+    const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05) * engine.getTimeScale();
     const activeBefore = internal.entities.find((entity) => entity.id === internal.activeUserId);
     const facingBefore = activeBefore ? { ...activeBefore.facing } : null;
     const carrierBefore = internal.carrier;
@@ -685,7 +718,7 @@ export function getMatchDebugSnapshot(engine: MatchEngine): MatchDebugSnapshot {
     lastPass: null,
   };
   const active = internal.entities.find((entity) => entity.id === internal.activeUserId);
-  const passTarget = active && internal.carrier === active ? selectBestPassTarget(internal, active) : null;
+  const passTarget = active && internal.carrier === active ? selectBestPassTarget(internal, active, 'short') : null;
 
   return {
     activeUser: active ? {

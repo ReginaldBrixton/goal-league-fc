@@ -15,6 +15,7 @@ function input(partial: Partial<InputState>): InputState {
     left: false,
     right: false,
     pass: false,
+    longPass: false,
     shoot: false,
     switchPlayer: false,
     slide: false,

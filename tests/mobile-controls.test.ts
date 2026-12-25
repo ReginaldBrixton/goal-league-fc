@@ -10,6 +10,7 @@ function emptyInput(): InputState {
     left: false,
     right: false,
     pass: false,
+    longPass: false,
     shoot: false,
     switchPlayer: false,
     slide: false,

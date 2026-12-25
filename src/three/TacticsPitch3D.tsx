@@ -80,6 +80,8 @@ function PitchPlayer({
         isGK={player.position === 'GK'}
         animation={selected ? 'celebrate' : 'idle'}
         highlight={selected}
+        variant="match"
+        shadows={false}
       />
     </group>
   );
@@ -90,7 +92,7 @@ export function TacticsPitch3D({ formation, players, team, selectedId, onSelect 
 
   return (
     <>
-      <Pitch3D width={5} length={7} />
+      <Pitch3D width={5} length={7} unlit />
       {players.slice(0, positions.length).map((player, i) => (
         <PitchPlayer
           key={player.id}

@@ -114,6 +114,35 @@
   }
 }
 
+@media (max-width: 400px) {
+  .game-joystick {
+    width: 126px;
+    height: 126px;
+  }
+
+  .game-action-buttons {
+    gap: 5px;
+  }
+
+  .game-action {
+    width: 50px;
+    height: 50px;
+  }
+
+  .game-action.switchPlayer {
+    width: 42px;
+    height: 42px;
+  }
+
+  .game-action b {
+    font-size: 13px;
+  }
+
+  .game-action span {
+    font-size: 5.5px;
+  }
+}
+
 @media (max-height: 700px) and (max-width: 900px) {
   .game-performance-panel {
     display: none;

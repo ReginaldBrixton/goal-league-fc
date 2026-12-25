@@ -18,6 +18,7 @@ import {
 import type { MatchResult, Player } from '../types';
 import { AnalogJoystick } from '../input/AnalogJoystick';
 import { usePressControls } from '../input/usePressControls';
+import { incrementInputPress, type PressCountableAction } from '../input/pressInput';
 import { keyboardAction } from '../input/desktopControls';
 import { LiveMatch3D } from '../three/LiveMatch3D';
 import { readMatchSettings } from '../utils/matchSettings';
@@ -33,6 +34,7 @@ const emptyInput = (): InputState => ({
   left: false,
   right: false,
   pass: false,
+  longPass: false,
   shoot: false,
   switchPlayer: false,
   slide: false,
@@ -65,6 +67,13 @@ export function GamePage({ gameId }: GamePageProps) {
   const recordSimResult = useGame((state) => state.recordSimResult);
 
   const settings = useMemo(() => readMatchSettings(gameId), [gameId]);
+  const slowMotionScale = useMemo(() => {
+    if (typeof window === 'undefined') return 1;
+    const raw = new URLSearchParams(window.location.search).get('slowMo') ?? new URLSearchParams(window.location.search).get('slowmo');
+    if (!raw) return 1;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? Math.max(0.1, Math.min(1, parsed)) : 0.35;
+  }, []);
   const fixture = useMemo(() => fixtures.find((item) => item.id === gameId && !item.played) ?? null, [fixtures, gameId]);
   const home = useMemo(() => teams.find((team) => team.id === fixture?.homeId) ?? null, [fixture?.homeId, teams]);
   const away = useMemo(() => teams.find((team) => team.id === fixture?.awayId) ?? null, [fixture?.awayId, teams]);
@@ -101,11 +110,12 @@ export function GamePage({ gameId }: GamePageProps) {
         userSide,
         realSecondsPerMatchHalf: settings.duration,
         aiLevel: settings.difficulty,
+        timeScale: slowMotionScale,
       },
       { onHud: setHud },
       [...gameId].reduce((seed, char) => ((seed * 31) + char.charCodeAt(0)) >>> 0, 97),
     );
-  }, [away, awayXI, gameId, home, homeXI, settings.difficulty, settings.duration, userSide]);
+  }, [away, awayXI, gameId, home, homeXI, settings.difficulty, settings.duration, slowMotionScale, userSide]);
 
   const clearInput = useCallback(() => {
     clearPresses();
@@ -126,6 +136,10 @@ export function GamePage({ gameId }: GamePageProps) {
       }
       const action = keyboardAction(event.code);
       if (!action || paused || result) return;
+      const countable = action === 'pass' || action === 'longPass' || action === 'shoot' || action === 'switchPlayer' || action === 'slide';
+      if (countable && !event.repeat && !inputRef.current[action]) {
+        incrementInputPress(inputRef, action as PressCountableAction);
+      }
       inputRef.current[action] = true;
       event.preventDefault();
     };
@@ -168,6 +182,10 @@ export function GamePage({ gameId }: GamePageProps) {
         entity: (entityId: string) => ReturnType<typeof getMatchEntityDebugSnapshot>;
         preparePassGuide: () => ReturnType<typeof preparePassGuideScenario>;
         forceOpponentTurnover: () => ReturnType<typeof forceOpponentMidfieldTurnover>;
+        press: (action: PressCountableAction) => void;
+        release: (action: PressCountableAction) => void;
+        setSlowMotion: (scale: number) => void;
+        timeScale: () => number;
       };
     };
     debugWindow.__goalLeagueDebug = {
@@ -182,6 +200,15 @@ export function GamePage({ gameId }: GamePageProps) {
         clearInput();
         return forceOpponentMidfieldTurnover(engine);
       },
+      press: (action) => {
+        if (!inputRef.current[action]) incrementInputPress(inputRef, action);
+        inputRef.current[action] = true;
+      },
+      release: (action) => {
+        inputRef.current[action] = false;
+      },
+      setSlowMotion: (scale) => engine.setTimeScale(scale),
+      timeScale: () => engine.getTimeScale(),
     };
     return () => {
       delete debugWindow.__goalLeagueDebug;
@@ -194,6 +221,22 @@ export function GamePage({ gameId }: GamePageProps) {
     setResult(nextResult);
     setPaused(true);
   }, [clearInput, engine]);
+
+  const liveMatchScene = useMemo(() => {
+    if (!engine || !home || !away) return null;
+    return (
+      <LiveMatch3D
+        engine={engine}
+        inputRef={inputRef}
+        paused={paused || Boolean(result)}
+        cameraMode={settings.camera}
+        graphics={settings.graphics}
+        home={home}
+        away={away}
+        onFinished={finishMatch}
+      />
+    );
+  }, [away, engine, finishMatch, home, paused, result, settings.camera, settings.graphics]);
 
   const continueCareer = () => {
     if (result && fixture && !submittedRef.current) {
@@ -223,16 +266,7 @@ export function GamePage({ gameId }: GamePageProps) {
   return (
     <main className="game-screen" onContextMenu={(event) => event.preventDefault()}>
       <div className="game-viewport">
-        <LiveMatch3D
-          engine={engine}
-          inputRef={inputRef}
-          paused={controlsDisabled}
-          cameraMode={settings.camera}
-          graphics={settings.graphics}
-          home={home}
-          away={away}
-          onFinished={finishMatch}
-        />
+        {liveMatchScene}
       </div>
 
       <header className="game-scorebar" aria-live="polite">
@@ -250,6 +284,10 @@ export function GamePage({ gameId }: GamePageProps) {
         </div>
       </header>
 
+      {slowMotionScale < 1 && (
+        <div className="game-slowmo-badge" aria-live="polite">SLOW MOTION {slowMotionScale.toFixed(2)}×</div>
+      )}
+
       <aside className="game-performance-panel">
         <div><span>POSSESSION</span><strong>{possession}%</strong><small>{100 - possession}%</small></div>
         <div><span>SHOTS</span><strong>{hud?.shotsHome ?? 0}</strong><small>{hud?.shotsAway ?? 0}</small></div>
@@ -266,7 +304,8 @@ export function GamePage({ gameId }: GamePageProps) {
 
       <div className="game-desktop-controls" aria-label="Desktop controls">
         <span><kbd>↑↓←→</kbd> MOVE</span>
-        <span><kbd>W</kbd> PASS</span>
+        <span><kbd>W</kbd> SHORT PASS</span>
+        <span><kbd>E</kbd> LONG PASS</span>
         <span><kbd>A</kbd> SWITCH</span>
         <span><kbd>S</kbd> TACKLE</span>
         <span><kbd>D</kbd> SHOOT</span>
@@ -276,10 +315,11 @@ export function GamePage({ gameId }: GamePageProps) {
         <AnalogJoystick inputRef={inputRef} disabled={controlsDisabled} />
         <div className="game-action-buttons">
           {([
-            ['shoot', 'A', 'SHOOT'],
-            ['pass', 'B', 'PASS'],
-            ['slide', 'C', 'TACKLE'],
-            ['switchPlayer', 'D', 'SWITCH'],
+            ['pass', 'W', 'SHORT PASS'],
+            ['longPass', 'E', 'LONG PASS'],
+            ['slide', 'S', 'TACKLE'],
+            ['shoot', 'D', 'SHOOT'],
+            ['switchPlayer', 'A', 'SWITCH'],
           ] as const).map(([action, key, label]) => (
             <button
               type="button"
