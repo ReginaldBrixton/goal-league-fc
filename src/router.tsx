@@ -3,6 +3,7 @@ import './styles/global.css';
 import './styles/skeletons.css';
 import './styles/advanced-flow.css';
 import './styles/rendering-fixes.css';
+import './styles/interface-2026.css';
 import { routeTree } from './routeTree';
 
 export const router = createRouter({

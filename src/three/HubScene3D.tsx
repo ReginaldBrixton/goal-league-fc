@@ -81,8 +81,8 @@ export function HubScene3D({ players, team, maxPlayers = 8 }: HubScene3DProps) {
   return (
     <>
       <OrbitCamera />
-      <Pitch3D width={5} length={7} />
-      <group>
+      <group scale={0.92}>
+        <Pitch3D width={5} length={7} />
         {displayPlayers.map((player, index) => (
           <AnimatedPlayer
             key={player.id}

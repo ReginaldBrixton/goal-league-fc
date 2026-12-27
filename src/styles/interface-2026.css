@@ -1,0 +1,646 @@
+/* Goal League FC 2026 interface redesign — loaded last. */
+
+:root {
+  --glf-ink: #030711;
+  --glf-ink-2: #07111f;
+  --glf-panel: rgba(8, 18, 32, 0.88);
+  --glf-panel-strong: rgba(12, 27, 45, 0.94);
+  --glf-line: rgba(119, 210, 255, 0.2);
+  --glf-line-strong: rgba(105, 226, 255, 0.48);
+  --glf-cyan: #43dcff;
+  --glf-cyan-soft: rgba(67, 220, 255, 0.16);
+  --glf-gold: #f4c84a;
+  --glf-gold-soft: rgba(244, 200, 74, 0.15);
+  --glf-pink: #ff4f8f;
+  --glf-text: #eef7ff;
+  --glf-muted: #8ca7bd;
+  --native-green: var(--glf-cyan);
+  --accent: var(--glf-cyan);
+  --accent2: #266dff;
+  --gold: var(--glf-gold);
+  --text: var(--glf-text);
+  --muted: var(--glf-muted);
+  --glass-border: var(--glf-line);
+  --glass-border-strong: var(--glf-line-strong);
+  --glass-bg: var(--glf-panel);
+  --glass-bg-light: rgba(17, 34, 55, 0.76);
+  --gradient-accent: linear-gradient(115deg, var(--glf-cyan), #7dfff0);
+  --glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.34);
+  --glass-shadow-lg: 0 26px 70px rgba(0, 0, 0, 0.46);
+  --glow-accent: 0 0 22px rgba(67, 220, 255, 0.2);
+  --glow-accent-strong: 0 0 30px rgba(67, 220, 255, 0.34);
+}
+
+html,
+body,
+#root {
+  background: var(--glf-ink) !important;
+}
+
+body {
+  color: var(--glf-text);
+  background:
+    radial-gradient(circle at 8% 0%, rgba(67, 220, 255, 0.12), transparent 32%),
+    radial-gradient(circle at 92% 8%, rgba(255, 79, 143, 0.1), transparent 30%),
+    linear-gradient(145deg, #02050c 0%, #07111f 52%, #030711 100%) !important;
+}
+
+body::before {
+  background:
+    linear-gradient(115deg, transparent 0 46%, rgba(67, 220, 255, 0.035) 46% 47%, transparent 47%),
+    radial-gradient(ellipse at 15% 0%, rgba(67, 220, 255, 0.12), transparent 45%),
+    radial-gradient(ellipse at 85% 100%, rgba(244, 200, 74, 0.08), transparent 48%) !important;
+}
+
+/* Application shell */
+.app {
+  max-width: 1480px;
+  padding-left: clamp(12px, 2vw, 28px);
+  padding-right: clamp(12px, 2vw, 28px);
+}
+
+.app .topbar {
+  margin: 10px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(105, 226, 255, 0.18);
+  border-radius: 18px;
+  background: linear-gradient(115deg, rgba(6, 14, 25, 0.9), rgba(11, 27, 43, 0.78));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(18px);
+}
+
+.app .brand {
+  text-decoration: none;
+}
+
+.app .brand-mark {
+  padding: 6px 9px;
+  border-radius: 10px;
+  color: #03111a;
+  background: linear-gradient(135deg, var(--glf-cyan), #8ffff1);
+  box-shadow: 0 0 20px rgba(67, 220, 255, 0.28);
+  letter-spacing: 0;
+}
+
+.app .brand-text {
+  color: var(--glf-text);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.app .nav {
+  padding: 3px;
+  border: 1px solid rgba(105, 226, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(2, 8, 16, 0.36);
+}
+
+.app .nav-btn {
+  border-radius: 9px;
+  color: #90a9be;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.app .nav-btn:hover {
+  color: var(--glf-text);
+  background: rgba(67, 220, 255, 0.08);
+}
+
+.app .nav-btn.active {
+  color: #04111a;
+  border-color: transparent;
+  background: linear-gradient(115deg, var(--glf-cyan), #8ffff1);
+  box-shadow: 0 0 18px rgba(67, 220, 255, 0.26);
+}
+
+.app .budget-top,
+.budget-pill {
+  color: var(--glf-gold) !important;
+  border-color: rgba(244, 200, 74, 0.34) !important;
+  background: var(--glf-gold-soft) !important;
+}
+
+.app .btn,
+.btn {
+  border-radius: 11px;
+}
+
+.btn.primary,
+.btn.small.primary,
+.native-cta.primary,
+.kickoff-button {
+  color: #03111a !important;
+  border-color: transparent !important;
+  background: linear-gradient(115deg, var(--glf-cyan), #8ffff1) !important;
+  box-shadow: 0 12px 28px rgba(67, 220, 255, 0.2) !important;
+}
+
+/* Panels, cards, controls */
+.content .panel,
+.glass-panel,
+.glass-panel-sm,
+.league-panel {
+  position: relative;
+  border: 1px solid rgba(105, 226, 255, 0.17) !important;
+  border-radius: 18px !important;
+  background:
+    linear-gradient(145deg, rgba(13, 30, 49, 0.91), rgba(5, 13, 24, 0.93)) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.31), inset 0 1px 0 rgba(255, 255, 255, 0.035) !important;
+}
+
+.content .panel::before,
+.glass-panel::before,
+.league-panel::before {
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2px;
+  content: "";
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(67, 220, 255, 0.68), rgba(244, 200, 74, 0.42), transparent);
+  pointer-events: none;
+}
+
+.content .panel h2,
+.content .panel h3,
+.hub-card-title,
+.hub-section-title {
+  color: var(--glf-text);
+  letter-spacing: -0.025em;
+}
+
+.content .panel h2 {
+  font-size: clamp(22px, 2.4vw, 32px);
+}
+
+.muted {
+  color: var(--glf-muted) !important;
+}
+
+.chip,
+.glass-chip,
+.tactic-chip {
+  border: 1px solid rgba(105, 226, 255, 0.18) !important;
+  color: #9bb2c5 !important;
+  background: rgba(8, 20, 34, 0.72) !important;
+  box-shadow: none !important;
+}
+
+.chip:hover,
+.tactic-chip:hover:not(:disabled) {
+  color: var(--glf-text) !important;
+  border-color: rgba(105, 226, 255, 0.45) !important;
+  background: rgba(67, 220, 255, 0.1) !important;
+}
+
+.chip.active,
+.glass-chip.accent,
+.tactic-chip:active {
+  color: #03111a !important;
+  border-color: transparent !important;
+  background: linear-gradient(115deg, var(--glf-cyan), #8ffff1) !important;
+  box-shadow: 0 0 16px rgba(67, 220, 255, 0.22) !important;
+}
+
+.glass-chip.gold {
+  color: var(--glf-gold) !important;
+  border-color: rgba(244, 200, 74, 0.36) !important;
+  background: var(--glf-gold-soft) !important;
+}
+
+input[type="search"],
+input:not([type]),
+select {
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid rgba(105, 226, 255, 0.24) !important;
+  border-radius: 9px !important;
+  color: var(--glf-text);
+  outline: none;
+  background: rgba(2, 8, 16, 0.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+input:focus,
+select:focus {
+  border-color: rgba(105, 226, 255, 0.62) !important;
+  box-shadow: 0 0 0 3px rgba(67, 220, 255, 0.1);
+}
+
+input::placeholder {
+  color: #5f788d;
+}
+
+/* Player cards */
+.card-grid {
+  gap: 14px;
+}
+
+.player-card,
+.player-card-3d {
+  border: 1px solid rgba(105, 226, 255, 0.15) !important;
+  border-left-width: 4px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, rgba(14, 31, 50, 0.95), rgba(5, 13, 23, 0.94)) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3) !important;
+}
+
+.player-card-3d.clickable:hover,
+.player-card.clickable:hover {
+  transform: translateY(-3px);
+  border-color: rgba(105, 226, 255, 0.42) !important;
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.38), 0 0 20px rgba(67, 220, 255, 0.1) !important;
+}
+
+.pc3d-avatar,
+.featured-scene {
+  background:
+    radial-gradient(circle at 50% 12%, rgba(67, 220, 255, 0.14), transparent 32%),
+    linear-gradient(145deg, rgba(21, 44, 68, 0.95), rgba(4, 11, 20, 0.98)) !important;
+  border-color: rgba(105, 226, 255, 0.16) !important;
+}
+
+.pc3d-ovr,
+.pc-ovr {
+  color: var(--glf-cyan) !important;
+  text-shadow: 0 0 12px rgba(67, 220, 255, 0.26);
+}
+
+.pc3d-stats,
+.pc3d-meta,
+.pc-stats,
+.pc-meta {
+  color: #88a2b7 !important;
+}
+
+.pc3d-footer .btn,
+.pc-footer .btn,
+.train-footer .btn {
+  border-radius: 9px;
+}
+
+/* Career hub */
+.hub .hub-hero {
+  border: 1px solid rgba(105, 226, 255, 0.2);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 55% 55%, rgba(67, 220, 255, 0.1), transparent 42%),
+    linear-gradient(145deg, #081626, #030911);
+  box-shadow: 0 28px 62px rgba(0, 0, 0, 0.42);
+}
+
+.hub .hub-hero-overlay {
+  background: linear-gradient(180deg, rgba(2, 7, 14, 0.72), transparent 72%);
+}
+
+.hub .hub-club-badge {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34), 0 0 18px rgba(67, 220, 255, 0.16);
+}
+
+.hub .hub-club-name {
+  letter-spacing: -0.045em;
+}
+
+.hub .hub-match-card,
+.hub .hub-bento-card {
+  border: 1px solid rgba(105, 226, 255, 0.17) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, rgba(13, 30, 49, 0.92), rgba(5, 13, 24, 0.93)) !important;
+}
+
+.hub .hub-match-team {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.13), 0 10px 24px rgba(0,0,0,0.3);
+}
+
+.hub .glass-btn {
+  border: 1px solid rgba(105, 226, 255, 0.18);
+  border-radius: 10px;
+  color: #a9bfd0;
+  background: rgba(7, 18, 31, 0.72);
+}
+
+.hub .glass-btn:hover {
+  color: var(--glf-text);
+  border-color: rgba(105, 226, 255, 0.48);
+  background: rgba(67, 220, 255, 0.1);
+}
+
+/* Squad and tactical board */
+.pitch-tactic-3d {
+  border: 1px solid rgba(105, 226, 255, 0.2) !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(67, 220, 255, 0.08), transparent 45%),
+    linear-gradient(145deg, #061322, #020812) !important;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.28), 0 20px 44px rgba(0, 0, 0, 0.28) !important;
+}
+
+.tactics-side-panel {
+  border-color: rgba(105, 226, 255, 0.17) !important;
+  background:
+    linear-gradient(145deg, rgba(13, 30, 49, 0.76), rgba(5, 13, 24, 0.86)) !important;
+}
+
+.tactic-chip {
+  border-radius: 11px !important;
+}
+
+.tc-num {
+  color: var(--glf-cyan) !important;
+}
+
+/* Transfers */
+.featured-spotlight {
+  border: 1px solid rgba(105, 226, 255, 0.19) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(circle at 12% 45%, rgba(67, 220, 255, 0.1), transparent 28%),
+    linear-gradient(145deg, rgba(13, 30, 49, 0.94), rgba(5, 13, 24, 0.95)) !important;
+}
+
+.featured-label {
+  color: var(--glf-gold) !important;
+}
+
+.featured-name {
+  letter-spacing: -0.035em;
+}
+
+/* League table */
+.league thead th {
+  color: #9fc3d9 !important;
+  background: rgba(9, 24, 40, 0.9) !important;
+}
+
+.league td,
+.league th {
+  border-bottom-color: rgba(105, 226, 255, 0.08) !important;
+}
+
+.league tbody tr:nth-child(even) td,
+.league tbody tr:nth-child(even) th {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.league .user-row td,
+.league .user-row th {
+  background: linear-gradient(90deg, rgba(67, 220, 255, 0.14), rgba(67, 220, 255, 0.045)) !important;
+}
+
+.league .pts {
+  color: var(--glf-cyan) !important;
+  text-shadow: 0 0 10px rgba(67, 220, 255, 0.25);
+}
+
+.team-colour-dot {
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 0 10px rgba(67, 220, 255, 0.22) !important;
+}
+
+/* Landing / native pre-career interface */
+.landing-native,
+.career-select-screen,
+.match-confirm-screen,
+.game-screen {
+  background:
+    radial-gradient(circle at 82% 8%, rgba(255, 79, 143, 0.09), transparent 28%),
+    radial-gradient(circle at 15% 85%, rgba(67, 220, 255, 0.1), transparent 34%),
+    linear-gradient(145deg, #02050c, #07111f 56%, #030711) !important;
+}
+
+.landing-heading h1 strong,
+.boot-track span {
+  color: var(--glf-cyan);
+}
+
+.boot-track span {
+  background: linear-gradient(90deg, var(--glf-cyan), #8ffff1) !important;
+  box-shadow: 0 0 18px rgba(67, 220, 255, 0.65) !important;
+}
+
+.landing-heading h1 strong {
+  text-shadow: 0 0 36px rgba(67, 220, 255, 0.28);
+}
+
+.native-cta,
+.icon-control,
+.career-club-card,
+.match-settings-panel,
+.match-confirm-scoreboard {
+  border-color: rgba(105, 226, 255, 0.18) !important;
+  background: linear-gradient(145deg, rgba(13, 30, 49, 0.88), rgba(5, 13, 24, 0.9)) !important;
+}
+
+.career-club-card.selected {
+  border-color: rgba(105, 226, 255, 0.66) !important;
+  box-shadow: 0 0 20px rgba(67, 220, 255, 0.12);
+}
+
+.career-club-card.selected::after {
+  background: var(--glf-cyan) !important;
+  box-shadow: 0 0 14px rgba(67, 220, 255, 0.62) !important;
+}
+
+.setting-options button {
+  border-color: rgba(105, 226, 255, 0.16) !important;
+  background: rgba(7, 18, 31, 0.78) !important;
+}
+
+.setting-options button.selected {
+  color: #03111a !important;
+  border-color: transparent !important;
+  background: linear-gradient(115deg, var(--glf-cyan), #8ffff1) !important;
+  box-shadow: 0 0 18px rgba(67, 220, 255, 0.2) !important;
+}
+
+/* In-match HUD */
+.game-scorebar,
+.game-performance-panel > div,
+.game-pause-card,
+.game-result-card {
+  border: 1px solid rgba(105, 226, 255, 0.2) !important;
+  background: linear-gradient(145deg, rgba(8, 19, 32, 0.88), rgba(3, 9, 17, 0.88)) !important;
+  backdrop-filter: blur(16px);
+}
+
+.game-stick {
+  border-color: rgba(105, 226, 255, 0.28) !important;
+  background: rgba(3, 10, 18, 0.48) !important;
+  box-shadow: inset 0 0 28px rgba(67, 220, 255, 0.08), 0 12px 28px rgba(0,0,0,0.25);
+}
+
+.game-stick i {
+  background: linear-gradient(145deg, rgba(67, 220, 255, 0.72), rgba(125, 255, 240, 0.48)) !important;
+  box-shadow: 0 0 22px rgba(67, 220, 255, 0.36) !important;
+}
+
+.game-action {
+  border-color: rgba(105, 226, 255, 0.24) !important;
+  background: rgba(4, 12, 22, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 10px 22px rgba(0,0,0,0.28);
+}
+
+.game-action b {
+  color: var(--glf-cyan);
+}
+
+/* Scrollbars */
+.content::-webkit-scrollbar-thumb,
+.table-scroll::-webkit-scrollbar-thumb {
+  background: rgba(67, 220, 255, 0.28) !important;
+}
+
+.content {
+  scrollbar-color: rgba(67, 220, 255, 0.35) transparent !important;
+}
+
+@media (max-width: 600px) {
+  .app .topbar {
+    margin-top: 7px;
+    padding: 7px;
+    border-radius: 15px;
+  }
+
+  .app .brand-mark {
+    padding: 5px 7px;
+    border-radius: 8px;
+  }
+
+  .content .panel,
+  .glass-panel,
+  .glass-panel-sm,
+  .league-panel {
+    border-radius: 15px !important;
+  }
+
+  .hub .hub-hero,
+  .pitch-tactic-3d {
+    border-radius: 17px !important;
+  }
+}
+
+/* Structural redesign: cinematic full-width hub instead of the former split dashboard. */
+.hub {
+  grid-template-columns: minmax(0, 1.12fr) minmax(330px, 0.88fr) !important;
+  grid-template-areas:
+    "hero hero"
+    "match bento"
+    "table table" !important;
+  align-items: start;
+}
+
+.hub .hub-hero {
+  min-height: clamp(330px, 42vh, 500px) !important;
+}
+
+.hub .hub-next-match {
+  min-width: 0;
+}
+
+.hub .hub-match-card {
+  min-height: 188px !important;
+  align-content: center;
+}
+
+.hub .hub-bento {
+  align-self: stretch;
+}
+
+@media (max-width: 900px) {
+  .hub {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 0.58fr) !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .hub {
+    grid-template-columns: 1fr !important;
+    grid-template-areas:
+      "hero"
+      "match"
+      "bento"
+      "table" !important;
+  }
+
+  .hub .hub-hero {
+    min-height: min(350px, 45dvh) !important;
+  }
+}
+
+/* Squad command header: title and formation controls share the top row on wide screens. */
+@media (min-width: 900px) {
+  .squad > .panel:first-child {
+    padding-top: 22px;
+  }
+
+  .squad > .panel:first-child > h2 {
+    max-width: 48%;
+    margin-bottom: 22px;
+  }
+
+  .squad > .panel:first-child > .formation-picker {
+    position: absolute;
+    top: 22px;
+    right: 20px;
+    max-width: 48%;
+    margin: 0;
+    justify-content: flex-end;
+  }
+}
+
+/* Transfer list redesign: dense horizontal scouting cards on desktop. */
+@media (min-width: 900px) {
+  .transfers .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .transfers .player-card-3d {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    min-height: 158px;
+  }
+
+  .transfers .pc3d-avatar {
+    height: 100%;
+    border-bottom: 0;
+    border-right: 1px solid var(--glass-border);
+  }
+
+  .transfers .pc3d-css-figure {
+    transform: scale(0.82);
+    transform-origin: center 70%;
+  }
+
+  .transfers .pc3d-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1500px) {
+  .transfers .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile filter rows become clean command rows instead of wrapping mid-control. */
+@media (max-width: 680px) {
+  .filters label {
+    flex: 0 0 100% !important;
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .filters label input {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+  }
+}
