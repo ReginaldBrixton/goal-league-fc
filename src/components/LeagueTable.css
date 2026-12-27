@@ -63,3 +63,149 @@
   overflow-x: auto;
   border-radius: 12px;
 }
+/* Responsive editorial table layout */
+.league {
+  table-layout: fixed;
+  min-width: 620px;
+}
+
+.league th:first-child,
+.league td:first-child {
+  width: 46px;
+}
+
+.league th:nth-child(n + 3),
+.league td:nth-child(n + 3) {
+  width: 54px;
+}
+
+.league th:last-child,
+.league td:last-child {
+  width: 64px;
+}
+
+.team-cell-inner {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.team-colour-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 22px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 0 10px currentColor;
+}
+
+.team-name-full,
+.team-name-short {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.team-name-short {
+  display: none;
+}
+
+.league-panel {
+  overflow: hidden;
+}
+
+.league-heading h2 {
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .league-panel {
+    padding: 14px;
+    border-radius: 15px;
+  }
+
+  .league-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .league-heading h2 {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+
+  .league {
+    min-width: 0;
+  }
+
+  .league th,
+  .league td {
+    padding: 8px 2px;
+    font-size: 11px;
+  }
+
+  .league th:first-child,
+  .league td:first-child {
+    width: 28px;
+  }
+
+  .league th:nth-child(n + 3),
+  .league td:nth-child(n + 3) {
+    width: auto;
+  }
+
+  .league th:last-child,
+  .league td:last-child {
+    width: 36px;
+  }
+
+  .team-cell-inner {
+    gap: 5px;
+  }
+
+  .team-colour-dot {
+    width: 6px;
+    height: 17px;
+  }
+
+  .team-name-full {
+    display: none;
+  }
+
+  .team-name-short {
+    display: inline;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 700px) {
+  .league th:nth-child(4),
+  .league td:nth-child(4),
+  .league th:nth-child(5),
+  .league td:nth-child(5),
+  .league th:nth-child(6),
+  .league td:nth-child(6),
+  .league th:nth-child(7),
+  .league td:nth-child(7),
+  .league th:nth-child(8),
+  .league td:nth-child(8) {
+    display: none;
+  }
+
+  .team-name-short {
+    overflow: visible;
+    text-overflow: clip;
+  }
+}

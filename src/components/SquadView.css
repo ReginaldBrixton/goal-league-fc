@@ -118,3 +118,97 @@
     height: 280px;
   }
 }
+@media (min-width: 900px) {
+  .pitch-tactic-3d {
+    height: 430px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pitch-tactic-3d {
+    height: 255px;
+    margin: 8px 0;
+    border-radius: 13px;
+  }
+
+  .pitch-tactic-legend {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .tactic-chip {
+    padding: 5px 4px;
+    border-radius: 8px;
+  }
+
+  .tc-num {
+    font-size: 12px;
+  }
+
+  .tc-pos {
+    font-size: 8px;
+  }
+
+  .squad > .panel > .muted {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+}
+
+.tactics-board-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.tactics-side-panel {
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .tactics-board-layout {
+    grid-template-columns: minmax(520px, 0.68fr) minmax(280px, 0.32fr);
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .pitch-tactic-3d {
+    height: 500px;
+    margin: 12px 0;
+  }
+
+  .tactics-side-panel {
+    margin: 12px 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .tactics-side-panel .pitch-tactic-legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .tactics-side-panel .tactic-chip {
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .tactics-side-panel .muted {
+    margin-top: 18px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+}
+
+@media (max-width: 999px) {
+  .pitch-tactic-3d {
+    margin-bottom: 8px;
+  }
+}

@@ -36,8 +36,8 @@ function PitchPlayer({
 
   const pitchW = 5;
   const pitchL = 7;
-  const x = (position.x - 0.5) * pitchW;
-  const z = (0.5 - position.y) * pitchL;
+  const x = (0.5 - position.y) * pitchL;
+  const z = (position.x - 0.5) * pitchW;
 
   useFrame((_, delta) => {
     timerRef.current += delta;
@@ -56,7 +56,7 @@ function PitchPlayer({
     <group
       ref={groupRef}
       position={[x, 0, z]}
-      rotation={[0, Math.PI, 0]}
+      rotation={[0, Math.PI / 2, 0]}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(player.id);
@@ -93,7 +93,7 @@ export function TacticsPitch3D({ formation, players, team, selectedId, onSelect 
 
   return (
     <>
-      <Pitch3D width={5} length={7} unlit />
+      <Pitch3D width={5} length={7} rotateY={Math.PI / 2} unlit />
       {players.slice(0, positions.length).map((player, i) => (
         <PitchPlayer
           key={player.id}

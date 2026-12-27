@@ -61,7 +61,7 @@ export function Player3DCard({
           <span className="pc3d-avatar-shine" />
           <div className="pc3d-css-figure">
             <span className="pc3d-css-head" />
-            <span className="pc3d-css-body">{Number(player.id.replace(/\D/g, '').slice(-3)) || player.rating}</span>
+            <span className="pc3d-css-body">{player.rating}</span>
             <span className="pc3d-css-legs" />
           </div>
         </div>

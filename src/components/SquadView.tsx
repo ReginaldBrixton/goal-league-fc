@@ -98,9 +98,10 @@ export function SquadView() {
           ))}
         </div>
 
+        <div className="tactics-board-layout">
         <div className="pitch-tactic-3d" aria-label={`${formation} tactical lineup`}>
           <Suspense fallback={<div className="pitch-tactic-fallback" />}>
-            <PlayerScene cameraMode="topdown" shadows>
+            <PlayerScene cameraMode="topdown" cameraPosition={[0, 7.2, 0.01]} shadows>
               <TacticsPitch3D
                 formation={formation}
                 players={xi}
@@ -111,6 +112,7 @@ export function SquadView() {
             </PlayerScene>
           </Suspense>
         </div>
+        <aside className="tactics-side-panel">
         <div className="pitch-tactic-legend">
           {formationPositions(formation).map((_position, index) => {
             const player = xi[index];
@@ -134,6 +136,8 @@ export function SquadView() {
         <p className="muted">
           The lineup fills every tactical slot in order and only uses an out-of-position player when no natural option remains.
         </p>
+        </aside>
+        </div>
       </section>
 
       <div className="squad-cols">

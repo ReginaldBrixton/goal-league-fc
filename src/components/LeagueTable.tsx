@@ -48,7 +48,11 @@ export function LeagueTable() {
                 >
                   <td>{index + 1}</td>
                   <th scope="row" className="team-cell" title={team?.name ?? row.teamId}>
-                    {team?.short ?? team?.name ?? row.teamId}
+                    <span className="team-cell-inner">
+                      <span className="team-colour-dot" style={{ background: team?.color ?? '#8aa0b6' }} aria-hidden="true" />
+                      <span className="team-name-full">{team?.name ?? row.teamId}</span>
+                      <span className="team-name-short">{team?.short ?? team?.name ?? row.teamId}</span>
+                    </span>
                   </th>
                   <td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td>
                   <td>{row.gf}</td><td>{row.ga}</td>
