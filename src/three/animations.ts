@@ -76,7 +76,7 @@ function resetAnimatedPose({
   rightKnee.rotation.set(0, 0, 0);
 }
 
-export function applyAnimation(refs: BoneRefs, anim: AnimTag, t: number): void {
+export function applyAnimation(refs: BoneRefs, anim: AnimTag, t: number, dominantFoot: 'left' | 'right' = 'right'): void {
   const root = refs.root.current;
   const torso = refs.torso.current;
   const head = refs.head.current;
@@ -163,10 +163,12 @@ export function applyAnimation(refs: BoneRefs, anim: AnimTag, t: number): void {
     const recovery = smoothStep((cycle - 0.58) / 0.42);
     const leg = -0.62 * windUp + 1.72 * strike - 1.1 * recovery;
 
-    rightLeg.rotation.x = leg;
-    rightKnee.rotation.x = 0.7 * windUp * (1 - strike);
+    const strikeLeg = dominantFoot === 'left' ? leftLeg : rightLeg;
+    const strikeKnee = dominantFoot === 'left' ? leftKnee : rightKnee;
+    strikeLeg.rotation.x = leg;
+    strikeKnee.rotation.x = 0.7 * windUp * (1 - strike);
     torso.rotation.x = 0.13 * strike;
-    torso.rotation.y = -0.12 * windUp + 0.12 * recovery;
+    torso.rotation.y = (dominantFoot === 'left' ? 1 : -1) * 0.12 * windUp + (dominantFoot === 'left' ? -1 : 1) * 0.12 * recovery;
     leftArm.rotation.x = wave(t, 2.8) * 0.27;
     rightArm.rotation.x = wave(t, 2.8, Math.PI) * 0.27;
     return;
@@ -175,7 +177,8 @@ export function applyAnimation(refs: BoneRefs, anim: AnimTag, t: number): void {
   if (anim === 'pass') {
     const cycle = (t % 0.8) / 0.8;
     const action = Math.sin(clamp(cycle / 0.72, 0, 1) * Math.PI);
-    rightLeg.rotation.x = action * 0.72;
+    const passingLeg = dominantFoot === 'left' ? leftLeg : rightLeg;
+    passingLeg.rotation.x = action * 0.72;
     leftArm.rotation.x = action * 0.24;
     rightArm.rotation.x = -action * 0.32;
     torso.rotation.x = action * 0.07;
@@ -197,14 +200,18 @@ export function applyAnimation(refs: BoneRefs, anim: AnimTag, t: number): void {
     const lunge = cycle < 0.62
       ? smoothStep(cycle / 0.24)
       : 1 - smoothStep((cycle - 0.62) / 0.38);
+    const mirror = dominantFoot === 'left' ? -1 : 1;
+    const leadLeg = dominantFoot === 'left' ? leftLeg : rightLeg;
+    const leadKnee = dominantFoot === 'left' ? leftKnee : rightKnee;
+    const trailingLeg = dominantFoot === 'left' ? rightLeg : leftLeg;
     root.position.y = -0.16 * lunge;
-    root.rotation.z = 0.12 * lunge;
+    root.rotation.z = mirror * 0.12 * lunge;
     torso.rotation.x = 0.42 * lunge;
     leftArm.rotation.set(0.5 * lunge, 0, 0.25 * lunge);
     rightArm.rotation.set(0.5 * lunge, 0, -0.25 * lunge);
-    leftLeg.rotation.x = 0.45 * lunge;
-    rightLeg.rotation.x = -0.72 * lunge;
-    rightKnee.rotation.x = 0.18 * lunge;
+    trailingLeg.rotation.x = 0.45 * lunge;
+    leadLeg.rotation.x = -0.72 * lunge;
+    leadKnee.rotation.x = 0.18 * lunge;
     return;
   }
 

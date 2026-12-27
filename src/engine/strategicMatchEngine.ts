@@ -221,6 +221,8 @@ function executeStrategicPass(
     internal.ballVel = { x: direction.x * power, y: direction.y * power };
     internal.carrier = null;
     entity.cooldown = 0.32;
+    entity.action = 'pass';
+    entity.actionTimer = 0.48;
     state.regainCarrierId = null;
     state.regainClock = 0;
     return true;
@@ -248,6 +250,8 @@ function executeStrategicPass(
   internal.ballVel = { x: direction.x * power, y: direction.y * power };
   internal.carrier = null;
   entity.cooldown = 0.32;
+  entity.action = 'pass';
+  entity.actionTimer = 0.48;
   state.lastPass = { fromId: entity.id, toId: targetEntity.id, at: internal.elapsed };
   state.regainCarrierId = null;
   state.regainClock = 0;

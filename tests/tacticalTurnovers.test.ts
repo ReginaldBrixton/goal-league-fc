@@ -260,6 +260,27 @@ test('loose balls automatically select the nearest user player', () => {
   assert.equal(state.activeUserId, nearest.id);
 });
 
+test('automatic switching anticipates a moving loose ball instead of chasing its current position', () => {
+  const engine = createEngine(41);
+  const state = internals(engine);
+  const users = state.entities.filter((entity) => entity.side === 'home' && !entity.isGk);
+  const trailing = users[0];
+  const interceptor = users[1];
+
+  for (const entity of users) entity.pos = { x: 20, y: 10 };
+  trailing.pos = { x: 50.5, y: 34 };
+  interceptor.pos = { x: 55, y: 34 };
+  state.ball = { x: 50, y: 34 };
+  state.ballVel = { x: 20, y: 0 };
+  state.carrier = null;
+  state.activeUserId = trailing.id;
+
+  engine.setInput(emptyInput());
+  engine.update(1 / 60);
+
+  assert.equal(state.activeUserId, interceptor.id);
+});
+
 test('a quick tapped shoot is consumed even when the key is released before the next frame', () => {
   const engine = createEngine(43);
   const state = internals(engine);

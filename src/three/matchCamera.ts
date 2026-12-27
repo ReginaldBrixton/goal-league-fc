@@ -21,7 +21,7 @@ export function getMatchCameraPose(
 
   if (mode === 'tactical') {
     return {
-      position: { x: 0, y: portrait ? 11.2 : 9.6, z: 0.05 },
+      position: { x: 0, y: portrait ? 12.8 : 11, z: 0.05 },
       lookAt: { x: 0, y: 0, z: 0 },
       lerp: 0.065,
     };
@@ -31,9 +31,9 @@ export function getMatchCameraPose(
     if (portrait) {
       return {
         position: {
-          x: focus.x * 0.24 + 6.25,
-          y: 5.8,
-          z: focus.z - 2.3,
+          x: focus.x * 0.24 + 6.6,
+          y: 6.1,
+          z: focus.z - 2.4,
         },
         lookAt: {
           x: focus.x * 0.5,
@@ -46,9 +46,9 @@ export function getMatchCameraPose(
 
     return {
       position: {
-        x: focus.x * 0.55 + 4.1,
-        y: 3.1,
-        z: focus.z - 4.7,
+        x: focus.x * 0.55 + 4.4,
+        y: 3.25,
+        z: focus.z - 4.9,
       },
       lookAt: { x: focus.x, y: 0.2, z: focus.z + 0.7 },
       lerp: 0.045,
@@ -58,9 +58,9 @@ export function getMatchCameraPose(
   if (portrait) {
     return {
       position: {
-        x: focus.x * 0.14 + 6.8,
-        y: 6.45,
-        z: focus.z + 2.45,
+        x: focus.x * 0.14 + 7.1,
+        y: 6.8,
+        z: focus.z + 2.6,
       },
       lookAt: {
         x: focus.x * 0.28,
@@ -73,9 +73,9 @@ export function getMatchCameraPose(
 
   return {
     position: {
-      x: focus.x * 0.24 + 5.5,
-      y: 4.2,
-      z: focus.z * 0.35 + 1.8,
+      x: focus.x * 0.24 + 5,
+      y: 3.8,
+      z: focus.z * 0.35 + 1.65,
     },
     lookAt: { x: focus.x * 0.72, y: 0.08, z: focus.z },
     lerp: 0.045,

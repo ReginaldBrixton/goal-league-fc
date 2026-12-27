@@ -39,15 +39,15 @@ export interface TacticalSample {
 const PROFILES: Record<AILevel, AIProfile> = {
   rookie: {
     level: 'rookie',
-    reactionSeconds: 0.42,
+    reactionSeconds: 0.56,
     pressers: 1,
     coverPlayers: 1,
-    compactness: 0.62,
+    compactness: 0.52,
     adaptationRate: 0.05,
     laneShiftMetres: 3.2,
-    passRisk: 0.48,
-    shotPatience: 0.46,
-    decisionNoise: 0.28,
+    passRisk: 0.38,
+    shotPatience: 0.34,
+    decisionNoise: 0.36,
   },
   professional: {
     level: 'professional',

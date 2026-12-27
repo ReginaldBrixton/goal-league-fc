@@ -74,6 +74,7 @@ function PitchPlayer({
         rotation={[0, 0, 0]}
         scale={0.5}
         teamId={team.id}
+        playerId={player.id}
         primaryColor={team.color}
         secondaryColor={team.color2}
         number={index + 1}

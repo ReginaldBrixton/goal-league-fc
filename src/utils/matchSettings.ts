@@ -10,7 +10,7 @@ export interface MatchSettings {
 }
 
 export const DEFAULT_MATCH_SETTINGS: MatchSettings = {
-  difficulty: 'professional',
+  difficulty: 'rookie',
   duration: 45,
   camera: 'broadcast',
   graphics: 'balanced',
@@ -27,7 +27,7 @@ export function readMatchSettings(fixtureId: string): MatchSettings {
     if (!raw) return DEFAULT_MATCH_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<MatchSettings>;
     return {
-      difficulty: parsed.difficulty === 'rookie' || parsed.difficulty === 'legend' ? parsed.difficulty : 'professional',
+      difficulty: parsed.difficulty === 'professional' || parsed.difficulty === 'legend' ? parsed.difficulty : 'rookie',
       duration: parsed.duration === 30 || parsed.duration === 60 ? parsed.duration : 45,
       camera: parsed.camera === 'dynamic' || parsed.camera === 'tactical' ? parsed.camera : 'broadcast',
       graphics: parsed.graphics === 'battery' || parsed.graphics === 'ultra' ? parsed.graphics : 'balanced',

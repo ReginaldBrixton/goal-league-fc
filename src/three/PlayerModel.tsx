@@ -12,6 +12,7 @@ export interface PlayerModelProps {
   rotation?: [number, number, number];
   scale?: number;
   teamId: string;
+  playerId?: string;
   primaryColor: string;
   secondaryColor: string;
   number: number;
@@ -30,6 +31,7 @@ export function PlayerModel({
   rotation = [0, 0, 0],
   scale = 1,
   teamId,
+  playerId,
   primaryColor,
   secondaryColor,
   number,
@@ -52,6 +54,8 @@ export function PlayerModel({
   const rightLegRef = useRef<THREE.Group>(null);
   const rightKneeRef = useRef<THREE.Group>(null);
   const lastAnimationFrameRef = useRef(0);
+  const previousAnimationRef = useRef(animation);
+  const animationStartedAtRef = useRef(0);
 
   const boneRefs: BoneRefs = {
     root: rootRef as RefObject<THREE.Group | null>,
@@ -69,7 +73,17 @@ export function PlayerModel({
 
   const detailed = variant === 'detail';
   const segments = detailed ? 16 : 8;
-  const appearance = useMemo(() => getPlayerAppearance(`p${Math.max(1, Math.round(number))}`), [number]);
+  const appearanceKey = playerId ?? `p${Math.max(1, Math.round(number))}`;
+  const appearance = useMemo(() => getPlayerAppearance(appearanceKey), [appearanceKey]);
+  const technique = useMemo(() => {
+    const hash = [...appearanceKey].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const index = hash % 50;
+    return {
+      dominantFoot: hash % 4 === 0 ? 'left' as const : 'right' as const,
+      tempo: 0.92 + (index % 10) * 0.016,
+      phase: (index / 50) * Math.PI * 2,
+    };
+  }, [appearanceKey]);
   const resolvedSkinColor = appearance.skinColor || skinColor;
   const faceScale = useMemo<[number, number, number]>(() => {
     const shape = appearance.faceShape === 'round'
@@ -101,7 +115,16 @@ export function PlayerModel({
     const now = performance.now() / 1000;
     if (variant === 'match' && now - lastAnimationFrameRef.current < 1 / 30) return;
     lastAnimationFrameRef.current = now;
-    applyAnimation(boneRefs, animation, now * (variant === 'match' ? MATCH_ANIMATION_RATE : 1));
+    if (animation !== previousAnimationRef.current) {
+      previousAnimationRef.current = animation;
+      animationStartedAtRef.current = now;
+    }
+    const actionAnimation = animation === 'pass' || animation === 'shoot' || animation === 'kick' || animation === 'tackle' || animation.startsWith('gk_');
+    const baseTime = now * (variant === 'match' ? MATCH_ANIMATION_RATE : 1);
+    const animationTime = actionAnimation
+      ? (now - animationStartedAtRef.current) * (variant === 'match' ? MATCH_ANIMATION_RATE : 1)
+      : baseTime * technique.tempo + technique.phase;
+    applyAnimation(boneRefs, animation, animationTime, technique.dominantFoot);
   });
 
   return (
@@ -198,7 +221,7 @@ export function PlayerModel({
               </mesh>
             )}
 
-            {detailed && (
+            {detailed ? (
               <>
                 {[-0.052, 0.052].map((x) => (
                   <group key={x}>
@@ -219,6 +242,23 @@ export function PlayerModel({
                 <mesh position={[0, -0.077, 0.129]} scale={[1.3, 0.4, 0.4]}>
                   <sphereGeometry args={[0.023, 10, 8]} />
                   <meshStandardMaterial color="#5a2526" roughness={0.7} />
+                </mesh>
+              </>
+            ) : (
+              <>
+                {[-0.048, 0.048].map((x) => (
+                  <mesh key={x} position={[x, 0.018, 0.13]} scale={[1, 1.15, 0.45]}>
+                    <sphereGeometry args={[0.011, 6, 5]} />
+                    <meshBasicMaterial color="#101820" />
+                  </mesh>
+                ))}
+                <mesh position={[0, -0.026, 0.132]} rotation={[Math.PI / 2, 0, 0]}>
+                  <coneGeometry args={[0.012, 0.027, 6]} />
+                  <meshStandardMaterial color={resolvedSkinColor} roughness={0.55} />
+                </mesh>
+                <mesh position={[0, -0.072, 0.126]} scale={[1.35, 0.34, 0.35]}>
+                  <sphereGeometry args={[0.021, 7, 5]} />
+                  <meshBasicMaterial color="#572527" />
                 </mesh>
               </>
             )}
@@ -254,6 +294,10 @@ export function PlayerModel({
                   <capsuleGeometry args={[0.052, 0.43, 4, 7]} />
                   <meshStandardMaterial color={sleeveColor} roughness={0.64} />
                 </mesh>
+                <mesh castShadow={shadows} position={[0, -0.5, 0.005]}>
+                  <sphereGeometry args={[0.048, 7, 5]} />
+                  <meshStandardMaterial color={resolvedSkinColor} roughness={0.58} />
+                </mesh>
                 <group ref={leftElbowRef} position={[0, -0.27, 0]} />
               </>
             )}
@@ -288,6 +332,10 @@ export function PlayerModel({
                 <mesh castShadow={shadows} position={[0, -0.23, 0]}>
                   <capsuleGeometry args={[0.052, 0.43, 4, 7]} />
                   <meshStandardMaterial color={sleeveColor} roughness={0.64} />
+                </mesh>
+                <mesh castShadow={shadows} position={[0, -0.5, 0.005]}>
+                  <sphereGeometry args={[0.048, 7, 5]} />
+                  <meshStandardMaterial color={resolvedSkinColor} roughness={0.58} />
                 </mesh>
                 <group ref={rightElbowRef} position={[0, -0.27, 0]} />
               </>

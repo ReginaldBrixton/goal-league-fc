@@ -54,6 +54,18 @@ test('portrait broadcast camera backs away and looks down on the playfield', () 
 });
 
 test('player presentation scales keep live players proportional to the pitch', () => {
-  assert.ok(LIVE_PLAYER_SCALE >= 0.18 && LIVE_PLAYER_SCALE <= 0.24);
+  assert.ok(LIVE_PLAYER_SCALE >= 0.2 && LIVE_PLAYER_SCALE <= 0.3);
   assert.ok(CAREER_PLAYER_SCALE >= 0.9 && CAREER_PLAYER_SCALE <= 1.15);
+});
+
+test('left-footed techniques mirror the striking leg', () => {
+  const rightFooted = makeBones();
+  const leftFooted = makeBones();
+  applyAnimation(rightFooted, 'shoot', 0.45, 'right');
+  applyAnimation(leftFooted, 'shoot', 0.45, 'left');
+
+  assert.ok(Math.abs(rightFooted.rightLeg.current?.rotation.x ?? 0) > 0.2);
+  assert.ok(Math.abs(leftFooted.leftLeg.current?.rotation.x ?? 0) > 0.2);
+  assert.equal(rightFooted.leftLeg.current?.rotation.x, 0);
+  assert.equal(leftFooted.rightLeg.current?.rotation.x, 0);
 });

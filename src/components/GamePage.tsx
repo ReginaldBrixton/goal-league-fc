@@ -78,7 +78,7 @@ export function GamePage({ gameId }: GamePageProps) {
   const home = useMemo(() => teams.find((team) => team.id === fixture?.homeId) ?? null, [fixture?.homeId, teams]);
   const away = useMemo(() => teams.find((team) => team.id === fixture?.awayId) ?? null, [fixture?.awayId, teams]);
   const userSide: 'home' | 'away' = home?.id === userTeam?.id ? 'home' : 'away';
-  const difficultyDelta = settings.difficulty === 'rookie' ? -5 : settings.difficulty === 'legend' ? 5 : 0;
+  const difficultyDelta = settings.difficulty === 'rookie' ? -10 : settings.difficulty === 'legend' ? 5 : 0;
 
   const rawHomeXI = useMemo(() => home ? bestXI(players.filter((player) => player.teamId === home.id)) : [], [home, players]);
   const rawAwayXI = useMemo(() => away ? bestXI(players.filter((player) => player.teamId === away.id)) : [], [away, players]);
@@ -319,7 +319,6 @@ export function GamePage({ gameId }: GamePageProps) {
             ['longPass', 'E', 'LONG PASS'],
             ['slide', 'S', 'TACKLE'],
             ['shoot', 'D', 'SHOOT'],
-            ['switchPlayer', 'A', 'SWITCH'],
           ] as const).map(([action, key, label]) => (
             <button
               type="button"

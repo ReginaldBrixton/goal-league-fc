@@ -27,6 +27,8 @@ export interface Entity {
   cooldown: number;
   slideCooldown: number;
   sliding: number;
+  action: 'pass' | 'shoot' | 'tackle' | null;
+  actionTimer: number;
 }
 
 export interface InputState {
@@ -194,6 +196,8 @@ export class MatchEngine {
           cooldown: 0,
           slideCooldown: 0,
           sliding: 0,
+          action: null,
+          actionTimer: 0,
         };
       });
     };
@@ -304,6 +308,8 @@ export class MatchEngine {
       entity.cooldown = Math.max(0, entity.cooldown - dt);
       entity.slideCooldown = Math.max(0, entity.slideCooldown - dt);
       entity.sliding = Math.max(0, entity.sliding - dt);
+      entity.actionTimer = Math.max(0, entity.actionTimer - dt);
+      if (entity.actionTimer <= 0) entity.action = null;
 
       if (entity.id === this.activeUserId) this.controlUser(entity, dt);
       else this.controlAI(entity, dt);
@@ -429,6 +435,31 @@ export class MatchEngine {
     this.manualSelectionTimer = 2.25;
   }
 
+  private userSelectionTarget(): Vec {
+    if (this.carrier && this.carrier.side !== this.opt.userSide) {
+      return {
+        x: clamp(this.carrier.pos.x + this.carrier.vel.x * 0.3, 0.5, PITCH_X - 0.5),
+        y: clamp(this.carrier.pos.y + this.carrier.vel.y * 0.3, 0.5, PITCH_Y - 0.5),
+      };
+    }
+
+    return {
+      x: clamp(this.ball.x + this.ballVel.x * 0.22, 0.5, PITCH_X - 0.5),
+      y: clamp(this.ball.y + this.ballVel.y * 0.22, 0.5, PITCH_Y - 0.5),
+    };
+  }
+
+  private userSelectionScore(entity: Entity, target: Vec): number {
+    let score = dist(entity.pos, target);
+    if (this.carrier && this.carrier.side !== this.opt.userSide) {
+      const ownGoalX = this.opt.userSide === 'home' ? 0 : PITCH_X;
+      const entityGoalDistance = Math.abs(entity.pos.x - ownGoalX);
+      const targetGoalDistance = Math.abs(target.x - ownGoalX);
+      if (entityGoalDistance < targetGoalDistance) score -= 0.45;
+    }
+    return score;
+  }
+
   private autoSelectUserPlayer(): void {
     if (this.manualSelectionTimer > 0) return;
     if (this.carrier?.side === this.opt.userSide) {
@@ -436,9 +467,10 @@ export class MatchEngine {
       return;
     }
 
+    const selectionTarget = this.userSelectionTarget();
     const candidates = this.entities
       .filter((entity) => entity.side === this.opt.userSide && !entity.isGk)
-      .sort((a, b) => dist(a.pos, this.ball) - dist(b.pos, this.ball));
+      .sort((a, b) => this.userSelectionScore(a, selectionTarget) - this.userSelectionScore(b, selectionTarget));
     const nearest = candidates[0];
     if (!nearest) {
       this.activeUserId = null;
@@ -452,8 +484,8 @@ export class MatchEngine {
     }
     if (current.id === nearest.id) return;
 
-    const currentDistance = dist(current.pos, this.ball);
-    const nearestDistance = dist(nearest.pos, this.ball);
+    const currentDistance = this.userSelectionScore(current, selectionTarget);
+    const nearestDistance = this.userSelectionScore(nearest, selectionTarget);
     if (nearestDistance + 1.15 < currentDistance || currentDistance > 10) {
       this.activeUserId = nearest.id;
     }
@@ -465,9 +497,10 @@ export class MatchEngine {
       return;
     }
 
+    const selectionTarget = this.userSelectionTarget();
     const candidates = this.entities
       .filter((entity) => entity.side === this.opt.userSide && !entity.isGk)
-      .sort((a, b) => dist(a.pos, this.ball) - dist(b.pos, this.ball));
+      .sort((a, b) => this.userSelectionScore(a, selectionTarget) - this.userSelectionScore(b, selectionTarget));
     if (candidates.length === 0) {
       this.activeUserId = null;
       return;
@@ -529,6 +562,8 @@ export class MatchEngine {
         entity.vel = { x: direction.x * maxSpeed * 1.85, y: direction.y * maxSpeed * 1.85 };
         entity.sliding = 0.42;
         entity.slideCooldown = 1.35;
+        entity.action = 'tackle';
+        entity.actionTimer = 0.48;
       }
       return;
     }
@@ -668,6 +703,8 @@ export class MatchEngine {
           entity.vel = { x: direction.x * speed * 1.75, y: direction.y * speed * 1.75 };
           entity.sliding = 0.4;
           entity.slideCooldown = 1.55;
+          entity.action = 'tackle';
+          entity.actionTimer = 0.46;
         }
       } else if (pressRank < 3) {
         const coverTarget = {
@@ -725,6 +762,8 @@ export class MatchEngine {
       this.lastTouch = entity;
       this.carrier = null;
       entity.cooldown = 0.75;
+      entity.action = 'pass';
+      entity.actionTimer = 0.5;
     }
 
     void dt;
@@ -733,6 +772,8 @@ export class MatchEngine {
   private stealBall(by: Entity, slide: boolean): void {
     const current = this.carrier;
     if (!current || current.side === by.side) return;
+    by.action = 'tackle';
+    by.actionTimer = slide ? 0.52 : 0.42;
 
     const dribbling = current.player.pace * 0.45 + current.player.passing * 0.3 + current.player.rating * 0.25;
     const tackling = by.player.defending * 0.55 + by.player.pace * 0.2 + by.player.rating * 0.25 + (slide ? 10 : 0) + (by.side === this.opt.userSide ? 12 : 0);
@@ -833,6 +874,8 @@ export class MatchEngine {
     this.ballVel = { x: direction.x * power, y: direction.y * power };
     this.carrier = null;
     entity.cooldown = 0.32;
+    entity.action = 'pass';
+    entity.actionTimer = 0.48;
   }
 
   private passLaneRisk(from: Vec, to: Vec, side: 'home' | 'away'): number {
@@ -880,6 +923,8 @@ export class MatchEngine {
     this.ballVel = { x: direction.x * power, y: direction.y * power };
     this.carrier = null;
     entity.cooldown = 0.45;
+    entity.action = 'shoot';
+    entity.actionTimer = 0.6;
     if (side === 'home') this.shotsHome++;
     else this.shotsAway++;
   }

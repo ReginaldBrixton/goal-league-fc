@@ -48,6 +48,7 @@ function LineupPlayer({
       rotation={[0, facing, 0]}
       scale={0.45}
       teamId={team.id}
+      playerId={player.id}
       primaryColor={team.color}
       secondaryColor={team.color2}
       number={Number(player.id.replace(/\D/g, '').slice(-3)) || index + 1}
